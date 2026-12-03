@@ -1,107 +1,150 @@
-# How well does the other cell line's answer work?
+# Predicting one cell line's response from another's
 
-First baseline run, 3 December 2026. Reproduce with:
+Phase 2, 3 December 2026. Reproduce with:
 
 ```bash
-python scripts/baselines.py \
+python scripts/fit_transfer.py \
   K562=data/raw/replogle2022/K562_essential_raw_bulk_01.h5ad \
   RPE1=data/raw/replogle2022/rpe1_raw_bulk_01.h5ad
 ```
 
 ## Setup
 
-Predict one cell line's response to a perturbation without having seen that
-line's response to it. 2,055 perturbations shared between Replogle's K562 and
-RPE1 CRISPRi screens, 2,883 expressed genes, each perturbation's own target
-gene excluded. Anything a baseline fits — a mean response, a scale factor — is
-fitted on a random half of the perturbations and every baseline is scored on
-the other half, so none sees its own evaluation data.
+Predict a cell line's response to a perturbation from the other line's
+response to the same perturbation. 2,055 perturbations shared between
+Replogle's K562 and RPE1 CRISPRi screens, 2,883 expressed genes, each
+perturbation's own target gene excluded throughout — a knockdown lowering its
+own target is free to predict and would flatter everything.
 
-| baseline | prediction | uses |
+Perturbations are split three ways: models are fitted on one third,
+regularisation is chosen on the second, and the third is scored once. Every
+baseline is fitted on the same first third, so all rows are comparable.
+
+`vs zero` is the share of squared error removed relative to predicting no
+change. Negative means worse than saying nothing happened.
+
+| model | prediction | needs |
 |---|---|---|
 | `zero` | no change | nothing |
 | `source_mean` | average response in the source line | no target data |
-| `transfer` | the source line's response to this perturbation | perturbation identity |
-| `transfer_scaled` | that, times a factor fitted on the fit half | as above |
 | `target_mean` | average response in the **target** line | target perturbation data |
+| `transfer` | the source line's response, unchanged | perturbation identity |
+| **M0** | that, times one global scale | as above |
+| **M1** | that, times a scale **per gene** | target perturbation data |
+| **M1b** | per-gene scale **and offset** | target perturbation data |
+| **M2** | per-gene scale predicted from **baseline expression** | only unperturbed target cells |
 
-`target_mean` is marked because it uses data a zero-shot model would not have.
-It is reported because Systema found this "perturbed mean" hard to beat.
+M2 is the one that could be applied to a cell line nobody has screened, since
+unperturbed expression can always be measured.
 
 ## Result
 
-All 2,055 perturbations, expressed genes:
+**K562 → RPE1**, 685 held-out perturbations:
 
-| | MSE | r (all) | r (median) | frac. r>0 |
-|---|---|---|---|---|
-| **K562 → RPE1** | | | | |
-| `zero` | 0.03515 | – | – | – |
-| `source_mean` | 0.03386 | 0.218 | 0.210 | 0.39 |
-| `transfer` | 0.03611 | 0.276 | 0.119 | 0.40 |
-| `transfer_scaled` (×0.437) | **0.03243** | 0.276 | 0.119 | 0.40 |
-| `target_mean` | 0.02648 | 0.497 | 0.547 | 0.40 |
-| **RPE1 → K562** | | | | |
-| `zero` | 0.01277 | – | – | – |
-| `source_mean` | 0.02044 | 0.095 | 0.065 | 0.35 |
-| `transfer` | 0.03611 | 0.276 | 0.119 | 0.40 |
-| `transfer_scaled` (×0.161) | **0.01178** | 0.276 | 0.119 | 0.40 |
-| `target_mean` | 0.01175 | 0.215 | 0.152 | 0.36 |
+| model | MSE | vs zero | r (all) | r (med) | frac r>0 |
+|---|---|---|---|---|---|
+| `zero` | 0.03492 | 0.0% | – | – | – |
+| `source_mean` | 0.03360 | 3.8% | 0.219 | 0.254 | 0.84 |
+| `target_mean` | 0.02600 | 25.5% | 0.506 | 0.616 | 0.87 |
+| `transfer` | 0.03586 | **−2.7%** | 0.282 | 0.166 | 0.88 |
+| M0 global ×0.403 | 0.03214 | 8.0% | 0.282 | 0.166 | 0.88 |
+| M1 per-gene | 0.03060 | 12.4% | 0.351 | 0.229 | 0.82 |
+| **M1b per-gene affine** | **0.02362** | **32.3%** | **0.569** | **0.652** | 0.88 |
+| M2 from expression | 0.03201 | 8.3% | 0.289 | 0.177 | 0.88 |
 
-`zero` has no correlation because its prediction is constant.
+**RPE1 → K562**:
 
-Restricting to the 430 well-powered perturbations (at least 100 cells in both
-lines) changes the magnitudes but not the ordering: K562 → RPE1 gives `zero`
-0.01385 against `transfer_scaled` 0.01320, and RPE1 → K562 gives `zero`
-0.00588 against `transfer_scaled` 0.00564.
+| model | MSE | vs zero | r (all) | r (med) | frac r>0 |
+|---|---|---|---|---|---|
+| `zero` | 0.01311 | 0.0% | – | – | – |
+| `source_mean` | 0.02072 | −58.0% | 0.099 | 0.107 | 0.80 |
+| `target_mean` | 0.01202 | 8.3% | 0.221 | 0.236 | 0.82 |
+| `transfer` | 0.03586 | **−173.5%** | 0.282 | 0.166 | 0.88 |
+| M0 global ×0.156 | 0.01206 | 8.0% | 0.282 | 0.166 | 0.88 |
+| M1 per-gene | 0.01167 | 11.0% | 0.318 | 0.197 | 0.87 |
+| **M1b per-gene affine** | **0.01091** | **16.8%** | **0.369** | **0.280** | 0.86 |
+| M2 from expression | 0.01198 | 8.6% | 0.292 | 0.174 | 0.88 |
 
 ## What it says
 
-**Transferring the other line's answer unscaled is worse than predicting
-nothing happened.** `transfer` has MSE 0.03611 against `zero`'s 0.01277 for
-RPE1 → K562 — nearly three times worse. The two lines respond with different
-magnitudes, so copying one into the other adds error.
+**Copying the other line's response is worse than predicting nothing.**
+Unscaled transfer removes −2.7% of the error one way and −173.5% the other.
+The two lines respond with different magnitudes, so transplanting one into the
+other adds error.
 
-**Fitting the scale shows how little transfers.** The least-squares factor is
-**0.437** one way and **0.161** the other, so most of the source line's
-response has to be thrown away before it helps. After that rescaling the
-baseline only just clears doing nothing: 0.01178 against 0.01277, an 8%
-reduction in MSE, falling to 4% on the well-powered subset.
+**Direction transfers; magnitude does not.** The transfer correlates
+*positively* for **88%** of perturbations, yet still loses to predicting zero
+on squared error. It knows which way genes move and not how far. This is the
+cleanest statement of the problem in the whole project, and it is why any claim
+about this task has to name its metric: correlation ranks `transfer` above
+`M0`, MSE ranks it below `zero`.
 
-That is the interaction problem stated as a cost. Knowing exactly what a
-perturbation does in K562 buys **under a tenth** of the error for predicting
-RPE1, relative to assuming nothing happens at all.
+**A scale per gene genuinely helps, and the right scales vary a lot.** M1
+roughly halves M0's remaining gap, and the fitted scales run from 0.08 at the
+10th percentile to 0.71 at the 90th, median 0.29. So some genes' responses
+transfer eight times better than others — a real biological signal.
 
-**For 60% of perturbations the transfer correlates non-positively.** `frac r>0`
-is 0.40: for most perturbations, the other line's response points the wrong way
-or nowhere.
+**M1b is the best model and it beats the strong baseline.** Adding a per-gene
+offset to the per-gene scale removes 32.3% of the error, against 25.5% for
+`target_mean` — the "perturbed mean" that Systema found hard to beat. The
+offset and the slope carry different information: the offset is what the
+perturbation does to this gene in this line on average, the slope is how much
+of the source line's specific response to keep.
 
-**Correlation and MSE rank the baselines in opposite orders.** `transfer` has
-the best correlation of the non-target baselines (0.276) and the worst MSE
-(0.03611). A metric that rewards getting the direction right flatters a
-prediction whose magnitude is badly wrong. Any claim about this task has to
-say which metric it means — which is the concrete form of the complaint that
-benchmark scores flatter models.
+**M2 barely beats one global number, and the reason is visible.** Predicting
+the per-gene scale from baseline expression gets 8.3%, against M0's 8.0%. The
+fitted weights say why: beside an intercept of +0.388, target expression is
++0.083, source expression −0.031 and divergence +0.013. The first two are
+consistent in sign across both directions (+0.066 and −0.047 the other way),
+so there is a real and sensible effect — a gene expressed more highly in the
+*target* line keeps more of the source line's response, one expressed highly
+in the *source* line keeps less — but it is far too weak to matter. M2's
+predicted scales span only 0.34 to 0.45, where the scales that actually fit
+span 0.08 to 0.71.
 
-**`target_mean` wins on correlation**, reproducing Systema's result that the
-perturbed mean is a strong baseline — while using data a zero-shot model would
-not have.
+**The divergence hypothesis specifically is not supported.** The idea behind
+M2 was that a gene's response should transfer in proportion to how *similarly*
+it is expressed in the two lines. That weight is the smallest of the three and
+it flips sign between directions (+0.013 and −0.011), so it carries nothing.
+How well a gene's response transfers varies eightfold and is real, but it is
+not written in how alike its baseline levels are. What does determine it is
+the open question this leaves.
 
-## Sanity checks
+A caveat on reading those weights at all: the first version of these features
+included `min(src, tgt)` alongside the other three, which is redundant, since
+`src + tgt = |src − tgt| + 2·min(src, tgt)` holds exactly. The design matrix
+was rank 4 of 5, so the individual weights were not identified and only the
+ridge penalty chose among equally good solutions — which is what made the
+weights look like noise with arbitrary signs. Predictions were unaffected (the
+fitted scale vector lies in the same column space either way), and every MSE in
+the tables above is identical before and after the fix. Only the interpretation
+changed, from "no signal" to "a weak but consistent one".
 
-- `transfer` scores identically in both directions (MSE 0.03611, r 0.276), as
-  it must: both the squared difference and the correlation are symmetric.
-- `transfer_scaled` has exactly the same correlation as `transfer`, as it must:
-  Pearson correlation is scale-invariant. It differs only on MSE.
-- The two fitted scales are not reciprocal (0.437 and 0.161, product 0.07).
-  That is expected rather than wrong: when correlation is low, least squares
-  shrinks towards the mean in both directions.
+**Validation chose almost no shrinkage** (0.0 and 0.1), so 685 perturbations
+are enough to fit per-gene scales directly without pooling.
+
+## A correction
+
+An earlier version of this document reported that "for 60% of perturbations the
+transfer correlates non-positively." **That was wrong** — the true figure is
+that 88% correlate *positively*. The cause was a duplicate copy of the scoring
+code in a separate script, one line of which used `.mean()` where it needed
+`nanmean()`; since every row has one excluded gene, that produced an all-NaN
+row and the fraction silently counted those as failures. The figure was also
+internally inconsistent with the median correlation reported beside it, which
+was positive.
+
+The duplicate script has been deleted and scoring now lives only in
+`pertctx.metrics`, used by every model and baseline alike.
 
 ## What this does not establish
 
 - Two cell lines only, so "cell-line specific" cannot be separated from "RPE1
-  is atypical". Nadig's HepG2 and Jurkat screens would settle it.
-- No learned model yet. These are the baselines a model has to beat, and the
-  bar that matters is `transfer_scaled`, not `zero` or `transfer`.
-- Scored on published pseudobulk, so no within-line variance estimate, and the
-  ceiling caveat in `docs/replicate-structure.md` applies throughout.
-- One random fit/evaluate split with a fixed seed; the split is not repeated.
+  is atypical". Nadig's HepG2 and Jurkat screens would settle that.
+- M1 and M1b need perturbation data in the target line, so they address unseen
+  *perturbations*, not an unseen *cell line*. M2 is the only one that would
+  transfer to a new line, and it barely beats a single global number.
+- Scored against published pseudobulk, so the ceiling caveat in
+  `docs/replicate-structure.md` applies: there is no trustworthy upper bound
+  here to say how much of the remaining error is even reducible.
+- One split, one seed, not repeated.

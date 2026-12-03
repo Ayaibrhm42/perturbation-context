@@ -1,6 +1,6 @@
 """Tests for the shared delta definition.
 
-Both scripts/measure_interaction.py and scripts/baselines.py depend on these,
+Both scripts/measure_interaction.py and scripts/fit_transfer.py depend on these,
 so the arithmetic is pinned down here rather than trusted.
 """
 

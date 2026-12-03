@@ -1,0 +1,138 @@
+"""Tests for the transfer models.
+
+Each model is given data it should fit exactly, so the test says what the
+model is supposed to recover rather than only that it runs. The expression
+features are checked for rank, because an earlier version of them was rank
+deficient and its fitted weights were therefore meaningless.
+"""
+
+import numpy as np
+import pytest
+
+from pertctx.transfer import (
+    FeatureScale,
+    GlobalScale,
+    PerGeneAffine,
+    PerGeneScale,
+    expression_features,
+)
+
+N_PERT, N_GENE = 40, 6
+
+
+def synthetic(scales, offsets=None, seed=0):
+    """A target line whose response is a known per-gene transform of the source."""
+    rng = np.random.default_rng(seed)
+    d_src = rng.normal(size=(N_PERT, N_GENE))
+    d_tgt = scales * d_src
+    if offsets is not None:
+        d_tgt = d_tgt + offsets
+    weights = np.ones_like(d_src)
+    return {"d_src": d_src, "d_tgt": d_tgt, "weights": weights}
+
+
+def test_global_scale_recovers_a_single_factor():
+    data = synthetic(np.full(N_GENE, 0.37))
+    model = GlobalScale().fit(**data)
+    assert model.scale == pytest.approx(0.37)
+    assert model.predict(data["d_src"]) == pytest.approx(data["d_tgt"])
+
+
+def test_global_scale_is_zero_when_the_source_is_silent():
+    data = synthetic(np.ones(N_GENE))
+    data["d_src"] = np.zeros_like(data["d_src"])
+    assert GlobalScale().fit(**data).scale == 0.0
+
+
+def test_per_gene_scale_unshrunk_recovers_every_gene():
+    true = np.linspace(0.1, 1.5, N_GENE)
+    data = synthetic(true)
+    model = PerGeneScale(shrink=0.0).fit(**data)
+    assert model.scales == pytest.approx(true)
+
+
+def test_per_gene_scale_collapses_to_global_under_heavy_shrinkage():
+    true = np.linspace(0.1, 1.5, N_GENE)
+    data = synthetic(true)
+    model = PerGeneScale(shrink=1e9).fit(**data)
+    assert model.scales == pytest.approx(np.full(N_GENE, model.global_scale), abs=1e-5)
+
+
+def test_shrinkage_pulls_towards_the_global_scale_monotonically():
+    true = np.linspace(0.1, 1.5, N_GENE)
+    data = synthetic(true)
+    light = PerGeneScale(shrink=0.1).fit(**data)
+    heavy = PerGeneScale(shrink=10.0).fit(**data)
+    spread_light = light.scales.std()
+    spread_heavy = heavy.scales.std()
+    assert spread_heavy < spread_light
+
+
+def test_per_gene_affine_recovers_scale_and_offset():
+    true_scales = np.linspace(0.2, 1.1, N_GENE)
+    true_offsets = np.linspace(-0.5, 0.5, N_GENE)
+    data = synthetic(true_scales, offsets=true_offsets)
+    model = PerGeneAffine(shrink=0.0).fit(**data)
+    assert model.scales == pytest.approx(true_scales)
+    assert model.offsets == pytest.approx(true_offsets)
+    assert model.predict(data["d_src"]) == pytest.approx(data["d_tgt"])
+
+
+def test_affine_fits_a_pure_offset_that_a_scale_alone_cannot():
+    """This is why target_mean is a strong baseline and M1 alone is not."""
+    data = synthetic(np.zeros(N_GENE), offsets=np.full(N_GENE, 0.8))
+    affine = PerGeneAffine(shrink=0.0).fit(**data)
+    assert affine.offsets == pytest.approx(np.full(N_GENE, 0.8))
+    assert affine.predict(data["d_src"]) == pytest.approx(data["d_tgt"])
+
+    scale_only = PerGeneScale(shrink=0.0).fit(**data)
+    assert not np.allclose(scale_only.predict(data["d_src"]), data["d_tgt"])
+
+
+def test_zero_weight_rows_are_excluded_from_the_fit():
+    """A masked perturbation must not influence the fitted scales at all."""
+    data = synthetic(np.full(N_GENE, 0.5))
+    polluted = {k: v.copy() for k, v in data.items()}
+    polluted["d_tgt"][0] = 1e6
+    polluted["weights"][0] = 0.0
+    clean = GlobalScale().fit(
+        d_src=data["d_src"][1:], d_tgt=data["d_tgt"][1:], weights=data["weights"][1:]
+    )
+    assert GlobalScale().fit(**polluted).scale == pytest.approx(clean.scale)
+
+
+def test_expression_features_are_full_rank():
+    """An earlier feature set included min(src, tgt), which is redundant:
+    src + tgt = |src - tgt| + 2 min(src, tgt) exactly. That left the design
+    matrix rank 4 of 5, so the fitted weights were not identified."""
+    rng = np.random.default_rng(1)
+    phi = expression_features(rng.gamma(2, 1, 200), rng.gamma(2, 1, 200))
+    assert np.linalg.matrix_rank(phi) == phi.shape[1]
+
+
+def test_expression_features_standardise_all_but_the_intercept():
+    rng = np.random.default_rng(2)
+    phi = expression_features(rng.gamma(2, 1, 200), rng.gamma(2, 1, 200))
+    assert phi[:, 0] == pytest.approx(1.0)
+    assert phi[:, 1:].mean(axis=0) == pytest.approx(0.0, abs=1e-12)
+    assert phi[:, 1:].std(axis=0) == pytest.approx(1.0)
+
+
+def test_feature_scale_recovers_the_weights_it_was_built_from():
+    """With the scale genuinely linear in the features and a vanishing ridge,
+    the normal equations must return the weights used to generate the data."""
+    rng = np.random.default_rng(3)
+    phi = expression_features(rng.gamma(2, 1, N_GENE), rng.gamma(2, 1, N_GENE))
+    true_w = np.array([0.4, 0.2, -0.1, 0.05])
+    data = synthetic(phi @ true_w)
+    model = FeatureScale(ridge=1e-12).fit(phi=phi, **data)
+    assert model.weights_ == pytest.approx(true_w, abs=1e-6)
+    assert model.predict(data["d_src"]) == pytest.approx(data["d_tgt"])
+
+
+def test_feature_scale_matches_global_when_only_the_intercept_is_needed():
+    rng = np.random.default_rng(4)
+    phi = expression_features(rng.gamma(2, 1, N_GENE), rng.gamma(2, 1, N_GENE))
+    data = synthetic(np.full(N_GENE, 0.62))
+    model = FeatureScale(ridge=1e-12).fit(phi=phi, **data)
+    assert model.scales == pytest.approx(np.full(N_GENE, 0.62), abs=1e-6)
