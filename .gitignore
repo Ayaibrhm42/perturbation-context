@@ -1,0 +1,66 @@
+# ---------------------------------------------------------------
+# Data and outputs: never committed.
+# Large, regenerable, and fetched from their original sources.
+# Provenance (URL + checksum) is recorded in a manifest instead.
+# ---------------------------------------------------------------
+# Leading "/" anchors these to the repo root, so a code folder such as
+# src/pertctx/models/ is NOT ignored by accident.
+/data/
+/results/
+/models/
+*.h5ad
+*.h5
+*.loom
+*.mtx
+*.mtx.gz
+*.npy
+*.npz
+*.pt
+*.ckpt
+*.parquet
+*.tar.gz
+*.zip
+*.gtf.gz
+*.bigWig
+*.bw
+
+# Experiment trackers / logs
+lightning_logs/
+wandb/
+mlruns/
+/logs/
+
+# ---------------------------------------------------------------
+# Python
+# ---------------------------------------------------------------
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.eggs/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# ---------------------------------------------------------------
+# Nextflow (Phase 6)
+# ---------------------------------------------------------------
+work/
+.nextflow/
+.nextflow.log*
+
+# ---------------------------------------------------------------
+# Environments, secrets, editors, OS
+# ---------------------------------------------------------------
+.venv/
+.env
+*.env
+.vscode/
+.idea/
+.DS_Store

@@ -1,0 +1,34 @@
+# perturbation-context
+
+Predicting transcriptome-wide responses to CRISPR perturbations using biological
+context: cell state, chromatin, protein sequence and structure, pathways, and
+gene essentiality.
+
+> **Status:** early development (project setup). Nothing here is ready for use yet.
+
+## The question
+
+Given a genetic perturbation (one or two genes activated with CRISPRa or
+repressed with CRISPRi) in a cell of a given type and state, predict the change
+in expression of every measured gene relative to unperturbed control cells.
+
+## Planned data
+
+| Dataset | Perturbation | Cell line(s) | Source |
+|---|---|---|---|
+| Norman et al. 2019 | CRISPRa, single and paired genes | K562 | GEO GSE133344 |
+| Replogle et al. 2022 | CRISPRi, essential-gene screens | K562, RPE1 | figshare (Replogle et al. 2022 processed Perturb-seq datasets) |
+
+Data files are not stored in this repository. Each will be downloaded from its
+original source by a script, with its URL and checksum recorded.
+
+## Planned evaluation
+
+- Simple baselines (mean, linear) alongside every model
+- Held-out perturbations that the model never saw during training
+- Cross-cell-line transfer (train on one cell line, test on another)
+- Ablation of each context layer
+
+## License
+
+Apache-2.0. See [LICENSE](LICENSE).
