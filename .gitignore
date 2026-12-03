@@ -24,6 +24,9 @@
 *.bigWig
 *.bw
 
+# Machine-specific config overrides
+configs/local.yaml
+
 # Experiment trackers / logs
 lightning_logs/
 wandb/

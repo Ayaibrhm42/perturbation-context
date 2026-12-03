@@ -1,0 +1,13 @@
+# Project defaults (committed to Git).
+#
+# Machine-specific overrides go in configs/local.yaml (not committed),
+# see configs/local.example.yaml.
+#
+# Relative paths are resolved relative to THIS file's folder,
+# so "../data" means <repo>/data.
+
+paths:
+  data_dir: ../data          # downloaded and processed datasets
+  results_dir: ../results    # trained models, metrics, figures
+
+seed: 0                      # random seed for Python, NumPy and PyTorch

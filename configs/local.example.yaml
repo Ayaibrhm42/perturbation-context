@@ -1,0 +1,8 @@
+# Copy to configs/local.yaml to override defaults on this machine.
+# local.yaml is ignored by Git. Only include the keys you want to change.
+#
+# Example: keep large data on an external drive or a cloud disk.
+
+paths:
+  data_dir: /Volumes/MyExternalSSD/pertctx-data
+  # data_dir: /mnt/data/pertctx       # e.g. on an AWS machine
