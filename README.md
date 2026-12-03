@@ -29,6 +29,17 @@ original source by a script, with its URL and checksum recorded.
 - Cross-cell-line transfer (train on one cell line, test on another)
 - Ablation of each context layer
 
+## Installation
+
+Requires [Miniforge](https://github.com/conda-forge/miniforge). The lockfile
+pins every package to an exact version (macOS Apple Silicon and Linux):
+
+```bash
+conda install -n base -c conda-forge conda-lock
+conda-lock install -n pertctx conda-lock.yml
+conda activate pertctx
+```
+
 ## License
 
 Apache-2.0. See [LICENSE](LICENSE).

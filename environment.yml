@@ -1,0 +1,40 @@
+# Project environment.
+#
+# This file lists the packages we ask for. The exact resolved versions
+# (every package, including dependencies) are pinned in conda-lock.yml,
+# generated from this file. To rebuild exactly:
+#     conda-lock install -n pertctx conda-lock.yml
+#
+# Packages are added when a step needs them, not in advance.
+name: pertctx
+channels:
+  - conda-forge
+  - bioconda
+dependencies:
+  - python=3.12
+
+  # Core scientific stack
+  - numpy
+  - scipy
+  - pandas
+  - h5py
+  - anndata          # the .h5ad single-cell data format
+  - scanpy           # single-cell preprocessing, PCA, UMAP
+  - scikit-learn
+  - matplotlib
+
+  # Deep learning
+  - pytorch          # conda-forge build; uses the Apple GPU (MPS) on M-series Macs
+  - scvi-tools       # scVI cell-state model (Phase 2)
+
+  # Utilities
+  - pyyaml           # config files (Step 4)
+  - requests         # data downloads (Phase 1)
+  - tqdm             # progress bars
+
+  # Development tools
+  - pytest
+  - ruff             # linter + formatter
+  - pre-commit
+  - ipykernel        # lets notebooks use this environment
+  - conda-lock       # generates conda-lock.yml
