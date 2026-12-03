@@ -20,6 +20,13 @@ in expression of every measured gene relative to unperturbed control cells.
 |---|---|---|---|
 | Norman et al. 2019 | CRISPRa, single and paired genes | K562 | GEO GSE133344 |
 | Replogle et al. 2022 | CRISPRi, essential-gene screens | K562, RPE1 | figshare (Replogle et al. 2022 processed Perturb-seq datasets) |
+| Nadig et al. 2025 | CRISPRi, essential-gene screens (same design as Replogle) | HepG2, Jurkat | original source to be confirmed in Phase 1 |
+
+The four CRISPRi essential-gene screens share one experimental design, which allows
+leave-one-cell-line-out evaluation: train on three cell lines, test on the fourth.
+
+Reference data: GENCODE v44 (gene IDs, including non-coding genes) and DepMap 24Q4
+(CRISPR gene essentiality).
 
 Data files are not stored in this repository. Each will be downloaded from its
 original source by a script, with its URL and checksum recorded.

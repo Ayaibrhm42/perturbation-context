@@ -67,3 +67,8 @@ work/
 .vscode/
 .idea/
 .DS_Store
+
+# Deep-research working files (verbose notes with unverified claims);
+# the finished review is committed as docs/literature-review.md
+/research_notes/
+/reports/

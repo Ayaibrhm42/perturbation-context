@@ -88,6 +88,24 @@ out.append(f"""gencode_v44_basic_gtf:
   source: GENCODE release 44 via EMBL-EBI FTP (MD5 from the release's MD5SUMS file)
   citation: Frankish et al. 2023, Nucleic Acids Res 51(D1):D942-D949""")
 
+# DepMap 24Q4: the latest release on figshare. Newer releases are only on the
+# DepMap portal, which blocks automated downloads.
+dm = json.loads(get("https://api.figshare.com/v2/articles/27993248"))
+dm_files = {f["name"]: f for f in dm["files"]}
+for fname, key, note in [
+    ("CRISPRGeneEffect.csv", "depmap_24q4_crispr_gene_effect", "Chronos gene effect scores"),
+    ("Model.csv", "depmap_24q4_model", "cell line metadata (maps ACH- IDs to names)"),
+]:
+    f = dm_files[fname]
+    out.append(f"""{key}:
+  # {note}
+  url: {f["download_url"]}
+  filename: depmap_24q4/{fname}
+  size_bytes: {f["size"]}
+  md5: "{f["computed_md5"] or f["supplied_md5"]}"
+  source: figshare article 27993248 (doi:{dm["doi"]}), {dm["license"]["name"]}
+  citation: {dm["title"]}, Broad Institute DepMap (doi:{dm["doi"]})""")
+
 header = """# Every external data file the project downloads.
 #
 # Generated from each source's own API / checksum file, never typed by hand.

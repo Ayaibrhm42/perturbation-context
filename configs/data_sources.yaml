@@ -53,3 +53,21 @@ gencode_v44_basic_gtf:
   md5: "7450ef42cf9cb3d29625320b22d4bb45"
   source: GENCODE release 44 via EMBL-EBI FTP (MD5 from the release's MD5SUMS file)
   citation: Frankish et al. 2023, Nucleic Acids Res 51(D1):D942-D949
+
+depmap_24q4_crispr_gene_effect:
+  # Chronos gene effect scores
+  url: https://ndownloader.figshare.com/files/51064667
+  filename: depmap_24q4/CRISPRGeneEffect.csv
+  size_bytes: 428678699
+  md5: "6edf7ade09b9b34199210b559d4745d3"
+  source: figshare article 27993248 (doi:10.25452/figshare.plus.27993248.v1), CC BY 4.0
+  citation: DepMap 24Q4 Public, Broad Institute DepMap (doi:10.25452/figshare.plus.27993248.v1)
+
+depmap_24q4_model:
+  # cell line metadata (maps ACH- IDs to names)
+  url: https://ndownloader.figshare.com/files/51065297
+  filename: depmap_24q4/Model.csv
+  size_bytes: 645696
+  md5: "675210d17675f3517b0ce39a3c274f16"
+  source: figshare article 27993248 (doi:10.25452/figshare.plus.27993248.v1), CC BY 4.0
+  citation: DepMap 24Q4 Public, Broad Institute DepMap (doi:10.25452/figshare.plus.27993248.v1)
