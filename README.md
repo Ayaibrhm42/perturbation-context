@@ -1,5 +1,7 @@
 # perturbation-context
 
+[![tests](https://github.com/Ayaibrhm42/perturbation-context/actions/workflows/tests.yml/badge.svg)](https://github.com/Ayaibrhm42/perturbation-context/actions/workflows/tests.yml)
+
 Predicting transcriptome-wide responses to CRISPR perturbations using biological
 context: cell state, chromatin, protein sequence and structure, pathways, and
 gene essentiality.
@@ -38,7 +40,18 @@ pins every package to an exact version (macOS Apple Silicon and Linux):
 conda install -n base -c conda-forge conda-lock
 conda-lock install -n pertctx conda-lock.yml
 conda activate pertctx
+python -m pip install -e . --no-deps --no-build-isolation
 ```
+
+## Development
+
+```bash
+pre-commit install   # once per clone: lint and safety checks run on every commit
+python -m pytest     # run the tests
+```
+
+Commit with the `pertctx` environment active: the commit checks use its `ruff`.
+Every push is tested on Linux and macOS by GitHub Actions.
 
 ## License
 
