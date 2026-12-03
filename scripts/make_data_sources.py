@@ -1,0 +1,101 @@
+"""Regenerate configs/data_sources.yaml from each source's live API / checksum file.
+
+Usage:  python scripts/make_data_sources.py
+
+If any source cannot be reached after retries, the script exits with an error
+and leaves the existing manifest untouched, so a partial manifest is never written.
+"""
+
+import json
+import sys
+import time
+import urllib.request
+from pathlib import Path
+
+UA = {"User-Agent": "pertctx-data-manifest/0.0.1"}
+
+
+def _open(req, attempts=4):
+    for i in range(attempts):
+        try:
+            return urllib.request.urlopen(req, timeout=60)
+        except OSError as err:
+            if i == attempts - 1:
+                raise
+            print(f"retrying {req.full_url} ({err})", file=sys.stderr)
+            time.sleep(15 * (i + 1))
+
+
+def get(url):
+    return _open(urllib.request.Request(url, headers=UA)).read().decode()
+
+
+out = []
+
+fig = json.loads(get("https://api.figshare.com/v2/articles/20029387"))
+want = {
+    "K562_essential_raw_singlecell_01.h5ad": "replogle2022_k562_essential_raw_singlecell",
+    "rpe1_raw_singlecell_01.h5ad": "replogle2022_rpe1_raw_singlecell",
+    "K562_essential_raw_bulk_01.h5ad": "replogle2022_k562_essential_raw_bulk",
+    "rpe1_raw_bulk_01.h5ad": "replogle2022_rpe1_raw_bulk",
+}
+for f in fig["files"]:
+    if f["name"] not in want:
+        continue
+    key = want[f["name"]]
+    md5 = f["computed_md5"] or f["supplied_md5"]
+    note = (
+        ""
+        if f["computed_md5"]
+        else (
+            "\n  # figshare reports no computed MD5 for this file; "
+            "md5 is the authors' supplied value"
+        )
+    )
+    out.append(f"""{key}:{note}
+  url: {f["download_url"]}
+  filename: replogle2022/{f["name"]}
+  size_bytes: {f["size"]}
+  md5: "{md5}"
+  source: figshare article 20029387 (doi:{fig["doi"]}), {fig["license"]["name"]}
+  citation: Replogle et al. 2022, Cell 185(14):2559-2575""")
+
+NORMAN_CITATION = (
+    "Norman et al. 2019, Science 365(6455):786-793; "
+    "processed by Roohani et al. 2024, Nat Biotechnol (GEARS)"
+)
+dv = json.loads(get("https://dataverse.harvard.edu/api/files/6154020"))["data"]["dataFile"]
+out.append(f"""norman2019_gears:
+  # GEARS-processed Norman 2019 (log-normalised, not raw counts); unzip after download
+  url: https://dataverse.harvard.edu/api/access/datafile/6154020
+  filename: norman2019/{dv["filename"]}
+  size_bytes: {dv["filesize"]}
+  md5: "{dv["md5"]}"
+  source: Harvard Dataverse file 6154020 (GEARS data release)
+  citation: {NORMAN_CITATION}""")
+
+base = "https://ftp.ebi.ac.uk/pub/databases/gencode/Gencode_human/release_44/"
+name = "gencode.v44.basic.annotation.gtf.gz"
+md5 = [ln.split()[0] for ln in get(base + "MD5SUMS").splitlines() if ln.endswith(name)][0]
+size = _open(urllib.request.Request(base + name, method="HEAD", headers=UA)).headers[
+    "Content-Length"
+]
+out.append(f"""gencode_v44_basic_gtf:
+  url: {base}{name}
+  filename: gencode/{name}
+  size_bytes: {size}
+  md5: "{md5}"
+  source: GENCODE release 44 via EMBL-EBI FTP (MD5 from the release's MD5SUMS file)
+  citation: Frankish et al. 2023, Nucleic Acids Res 51(D1):D942-D949""")
+
+header = """# Every external data file the project downloads.
+#
+# Generated from each source's own API / checksum file, never typed by hand.
+# `pertctx data download <name>` saves a file to <data_dir>/raw/<filename>
+# and rejects it unless its size and MD5 match the values below.
+"""
+target = Path(__file__).resolve().parents[1] / "configs" / "data_sources.yaml"
+tmp = target.with_suffix(".yaml.tmp")
+tmp.write_text(header + "\n" + "\n\n".join(out) + "\n")
+tmp.replace(target)  # atomic: only reached if every source succeeded
+print(f"wrote {len(out)} sources to {target}", file=sys.stderr)

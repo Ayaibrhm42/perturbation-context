@@ -1,0 +1,55 @@
+# Every external data file the project downloads.
+#
+# Generated from each source's own API / checksum file, never typed by hand.
+# `pertctx data download <name>` saves a file to <data_dir>/raw/<filename>
+# and rejects it unless its size and MD5 match the values below.
+
+replogle2022_k562_essential_raw_bulk:
+  url: https://ndownloader.figshare.com/files/35773070
+  filename: replogle2022/K562_essential_raw_bulk_01.h5ad
+  size_bytes: 79766954
+  md5: "8321d5d3ffc99db2a5c71edca4189735"
+  source: figshare article 20029387 (doi:10.25452/figshare.plus.20029387.v1), CC BY 4.0
+  citation: Replogle et al. 2022, Cell 185(14):2559-2575
+
+replogle2022_k562_essential_raw_singlecell:
+  url: https://ndownloader.figshare.com/files/35773219
+  filename: replogle2022/K562_essential_raw_singlecell_01.h5ad
+  size_bytes: 10661879995
+  md5: "4f1122ce1c7f13299a68df6459a266d3"
+  source: figshare article 20029387 (doi:10.25452/figshare.plus.20029387.v1), CC BY 4.0
+  citation: Replogle et al. 2022, Cell 185(14):2559-2575
+
+replogle2022_rpe1_raw_bulk:
+  url: https://ndownloader.figshare.com/files/35775581
+  filename: replogle2022/rpe1_raw_bulk_01.h5ad
+  size_bytes: 95350546
+  md5: "74765fa87635467a869ea972356ae0e7"
+  source: figshare article 20029387 (doi:10.25452/figshare.plus.20029387.v1), CC BY 4.0
+  citation: Replogle et al. 2022, Cell 185(14):2559-2575
+
+replogle2022_rpe1_raw_singlecell:
+  # figshare reports no computed MD5 for this file; md5 is the authors' supplied value
+  url: https://ndownloader.figshare.com/files/35775606
+  filename: replogle2022/rpe1_raw_singlecell_01.h5ad
+  size_bytes: 8700873216
+  md5: "6a2a9d0d2bf4ec147f4d1104043b268c"
+  source: figshare article 20029387 (doi:10.25452/figshare.plus.20029387.v1), CC BY 4.0
+  citation: Replogle et al. 2022, Cell 185(14):2559-2575
+
+norman2019_gears:
+  # GEARS-processed Norman 2019 (log-normalised, not raw counts); unzip after download
+  url: https://dataverse.harvard.edu/api/access/datafile/6154020
+  filename: norman2019/norman.zip
+  size_bytes: 168758985
+  md5: "cdc41d6050e619c37fd9dd44d440e2b4"
+  source: Harvard Dataverse file 6154020 (GEARS data release)
+  citation: Norman et al. 2019, Science 365(6455):786-793; processed by Roohani et al. 2024, Nat Biotechnol (GEARS)
+
+gencode_v44_basic_gtf:
+  url: https://ftp.ebi.ac.uk/pub/databases/gencode/Gencode_human/release_44/gencode.v44.basic.annotation.gtf.gz
+  filename: gencode/gencode.v44.basic.annotation.gtf.gz
+  size_bytes: 29570410
+  md5: "7450ef42cf9cb3d29625320b22d4bb45"
+  source: GENCODE release 44 via EMBL-EBI FTP (MD5 from the release's MD5SUMS file)
+  citation: Frankish et al. 2023, Nucleic Acids Res 51(D1):D942-D949
