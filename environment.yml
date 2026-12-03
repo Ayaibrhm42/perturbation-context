@@ -12,6 +12,8 @@ channels:
   - bioconda
 dependencies:
   - python=3.12
+  - pip              # installs our own package (pip install -e .)
+  - setuptools       # build backend for our package
 
   # Core scientific stack
   - numpy

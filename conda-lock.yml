@@ -13,8 +13,8 @@
 version: 1
 metadata:
   content_hash:
-    osx-arm64: 07fe651e1ed99ee1b2d9fab855fd28f1cfc9e1ee7ff7bd509f55f1d89e7a3791
-    linux-64: 2f0b15f63e06e2b4854c1fcb1d139ad964e8e17d87cfb1875cb3cdb764113a69
+    osx-arm64: efd3d541fa76688394341d193596ee4ccb440bc6ba1a66b7e8de25a01d3c412e
+    linux-64: 6f75d70ae77f0231bdb21095b4f749b27cfc22ab26c8c57b222ad2b057db2f22
   channels:
   - url: conda-forge
     used_env_vars: []
@@ -6160,6 +6160,36 @@ package:
     sha256: b22c5b96cc82b3b1a652b6014e0df4333b055db033b415506667cf5ebf35116a
   category: main
   optional: false
+- name: pip
+  version: '26.3'
+  manager: conda
+  platform: linux-64
+  dependencies:
+    ca-certificates: '>=2026.10.19'
+    python: '>=3.11,<3.13.0a0'
+    setuptools: ''
+    wheel: ''
+  url: https://conda.anaconda.org/conda-forge/noarch/pip-26.3-pyh8b19718_0.conda
+  hash:
+    md5: 566475046f49b7a6b387be0d856e169b
+    sha256: 68d3c505781e41f572ede83be762512082bfbbd8972e785bae146b20e0174a70
+  category: main
+  optional: false
+- name: pip
+  version: '26.3'
+  manager: conda
+  platform: osx-arm64
+  dependencies:
+    ca-certificates: '>=2026.10.19'
+    python: '>=3.11,<3.13.0a0'
+    setuptools: ''
+    wheel: ''
+  url: https://conda.anaconda.org/conda-forge/noarch/pip-26.3-pyh8b19718_0.conda
+  hash:
+    md5: 566475046f49b7a6b387be0d856e169b
+    sha256: 68d3c505781e41f572ede83be762512082bfbbd8972e785bae146b20e0174a70
+  category: main
+  optional: false
 - name: pixman
   version: 0.46.4
   manager: conda
@@ -9052,6 +9082,32 @@ package:
   hash:
     md5: cb4014ab1e412ad4a8aeeee11577065e
     sha256: 9bb5c06955efec7a5801bb39a06896f22026c39d845b9fc8ade15e6861ef9284
+  category: main
+  optional: false
+- name: wheel
+  version: 0.48.0
+  manager: conda
+  platform: linux-64
+  dependencies:
+    packaging: '>=24.0'
+    python: '>=3.10'
+  url: https://conda.anaconda.org/conda-forge/noarch/wheel-0.48.0-pyhd8ed1ab_0.conda
+  hash:
+    md5: 9a2124517bfd5d792e0f7b86eefdfeb8
+    sha256: ba64b29b6d418024cb565081a1799262cb2780d2534ff4c14f76aa858c4286cd
+  category: main
+  optional: false
+- name: wheel
+  version: 0.48.0
+  manager: conda
+  platform: osx-arm64
+  dependencies:
+    packaging: '>=24.0'
+    python: '>=3.10'
+  url: https://conda.anaconda.org/conda-forge/noarch/wheel-0.48.0-pyhd8ed1ab_0.conda
+  hash:
+    md5: 9a2124517bfd5d792e0f7b86eefdfeb8
+    sha256: ba64b29b6d418024cb565081a1799262cb2780d2534ff4c14f76aa858c4286cd
   category: main
   optional: false
 - name: wrapt

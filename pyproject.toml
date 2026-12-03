@@ -1,0 +1,33 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "pertctx"
+version = "0.0.1"
+description = "Context-aware prediction of transcriptional responses to CRISPR perturbations"
+readme = "README.md"
+license = "Apache-2.0"
+authors = [{ name = "Aya Ibrahim" }]
+requires-python = ">=3.12"
+# Dependencies are managed by conda (environment.yml / conda-lock.yml),
+# so none are listed here: pip must not install or upgrade anything.
+dependencies = []
+
+[project.scripts]
+pertctx = "pertctx.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+# E/F: errors and undefined names, I: import order, B: likely bugs, UP: modern syntax
+select = ["E", "F", "I", "B", "UP"]
