@@ -105,6 +105,13 @@ knockdown kills cells. That selection effect is worth keeping in mind.
 
 ## What this does not establish
 
+- **The noise floor is probably an underestimate, so 22.1% should be read as an
+  upper bound.** The control profiles it is derived from are non-targeting guides
+  from the same transduction pool, so if shared clones make them look more alike
+  than independent replicates would, the floor is too low and the interaction is
+  overstated. See `docs/replicate-structure.md`; the direction of this bias is
+  known, its size is not.
+
 - **Two cell lines cannot separate a genuine interaction from one unusual
   line.** With only K562 and RPE1, "cell-line specific" could mean RPE1 behaves
   differently from everything, not that each line has its own response. Three or
