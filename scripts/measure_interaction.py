@@ -1,163 +1,126 @@
-"""Measure the cell-line x perturbation interaction in Replogle 2022.
+"""Measure the cell-line x perturbation interaction in a pair of screens.
 
-Decomposes the perturbation response into a conserved component and a
-cell-line-specific (interaction) component, and subtracts a noise floor
-estimated from the control observations.
+Splits the perturbation response into a conserved component and a
+cell-line-specific one, subtracting a noise floor measured from the control
+observations rather than assumed.
 
-Read-only; takes both file paths as arguments.
+    d_A = s + i + e_A          d_B = s - i + e_B
 
-    d_K = s + i + e_K        d_R = s - i + e_R
-    half_sum  = (d_K + d_R)/2 = s + (e_K + e_R)/2   -> var(s) + v/2
-    half_diff = (d_K - d_R)/2 = i + (e_K - e_R)/2   -> var(i) + v/2
+    half-sum  = (d_A + d_B)/2 = s + (e_A + e_B)/2   ->  var = var(s) + v/2
+    half-diff = (d_A - d_B)/2 = i + (e_A - e_B)/2   ->  var = var(i) + v/2
 
-where v = per-observation noise variance, estimated from the spread of
-control observations around the control mean.
+so var(s) and var(i) are each recovered by subtracting v/2. Controls carry no
+true perturbation effect, so their spread about the control mean gives v.
+
+Findings and caveats are written up in docs/interaction-measurement.md -- in
+particular, v is an underestimate where controls are better powered than the
+perturbations, which makes the interaction share an upper bound.
+
+Usage:
+    python scripts/measure_interaction.py <screen_a.h5ad> <screen_b.h5ad>
 """
 
 import sys
 
-import anndata as ad
 import numpy as np
 
-
-def target_of(obs_name):
-    """Trailing ENSG id of an obs label, e.g. 10023_ZC3H18_P1P2_ENSG00000158545."""
-    last = obs_name.rsplit("_", 1)[-1]
-    return last if last.startswith("ENSG") else None
+from pertctx.deltas import align, load_pseudobulk
 
 
-def load(path):
-    a = ad.read_h5ad(path)
-    X = np.asarray(a.X, dtype=np.float64)
-    # Raw-scale pseudobulk -> log space, so differences are log fold changes.
-    L = np.log1p(X)
-    ctrl = a.obs["core_control"].to_numpy().astype(bool)
-    targets = np.array([target_of(i) for i in a.obs.index], dtype=object)
-    cells = a.obs["num_cells_filtered"].to_numpy(dtype=np.float64)
-    return {
-        "L": L,
-        "ctrl": ctrl,
-        "targets": targets,
-        "cells": cells,
-        "genes": np.asarray(a.var.index),
-        "name": path.split("/")[-1],
-    }
+def report(label, half_sum, half_diff, d_a, d_b, v):
+    var_hs = half_sum.var()
+    var_hd = half_diff.var()
+    var_s = var_hs - v / 2
+    var_i = var_hd - v / 2
+    total = var_s + var_i + v
 
-
-def main(p_k, p_r):
-    K, R = load(p_k), load(p_r)
-
-    # --- shared genes, in a common order
-    genes = np.array(sorted(set(K["genes"]) & set(R["genes"])))
-    gi_k = {g: i for i, g in enumerate(K["genes"])}
-    gi_r = {g: i for i, g in enumerate(R["genes"])}
-    k_cols = np.array([gi_k[g] for g in genes])
-    r_cols = np.array([gi_r[g] for g in genes])
-
-    # --- control mean profile per line (the baseline we difference against)
-    base_k = K["L"][K["ctrl"]][:, k_cols].mean(axis=0)
-    base_r = R["L"][R["ctrl"]][:, r_cols].mean(axis=0)
-
-    # --- noise floor v: controls have no true effect, so their spread is noise
-    ck = K["L"][K["ctrl"]][:, k_cols] - base_k
-    cr = R["L"][R["ctrl"]][:, r_cols] - base_r
-    n_k, n_r = ck.shape[0], cr.shape[0]
-    # unbiased for having subtracted the mean of the same rows
-    v_k = (ck**2).sum() / (ck.size - ck.shape[1]) if n_k > 1 else np.nan
-    v_r = (cr**2).sum() / (cr.size - cr.shape[1]) if n_r > 1 else np.nan
-    v = (v_k + v_r) / 2
-
-    # --- shared perturbation targets (single-target, non-control rows)
-    t_k = {t: i for i, t in enumerate(K["targets"]) if t and not K["ctrl"][i]}
-    t_r = {t: i for i, t in enumerate(R["targets"]) if t and not R["ctrl"][i]}
-    shared_t = sorted(set(t_k) & set(t_r))
-
-    rows_k = np.array([t_k[t] for t in shared_t])
-    rows_r = np.array([t_r[t] for t in shared_t])
-
-    d_k = K["L"][np.ix_(rows_k, k_cols)] - base_k
-    d_r = R["L"][np.ix_(rows_r, r_cols)] - base_r
-
-    half_sum = (d_k + d_r) / 2.0
-    half_diff = (d_k - d_r) / 2.0
-
-    # --- mask out each perturbation's own target gene (trivially conserved)
-    gpos = {g: j for j, g in enumerate(genes)}
-    mask = np.ones_like(d_k, dtype=bool)
-    n_masked = 0
-    for row, t in enumerate(shared_t):
-        j = gpos.get(t)
-        if j is not None:
-            mask[row, j] = False
-            n_masked += 1
-
-    def report(label, hs, hd, dk, dr):
-        var_hs = hs.var()
-        var_hd = hd.var()
-        var_s = var_hs - v / 2
-        var_i = var_hd - v / 2
-        total = var_s + var_i + v
-        print(f"  --- {label}")
-        print(f"    values                 : {hs.size:,}")
-        print(f"    var(half-sum)  raw     : {var_hs:.5f}")
-        print(f"    var(half-diff) raw     : {var_hd:.5f}")
-        print(f"    noise floor v          : {v:.5f}  (K562 {v_k:.5f} / RPE1 {v_r:.5f})")
-        print(f"    var(conserved)  s      : {var_s:.5f}")
-        print(f"    var(interaction) i     : {var_i:.5f}")
-        if var_s > 0 and var_i > 0:
-            print(f"    ratio  i/s             : {var_i / var_s:.3f}")
-        if total > 0:
-            print(f"    share conserved        : {100 * var_s / total:.1f}%")
-            print(f"    share interaction      : {100 * var_i / total:.1f}%")
-            print(f"    share noise            : {100 * v / total:.1f}%")
-        # how much of the diff survives the noise floor
+    print(f"  --- {label}")
+    print(f"    values                 : {half_sum.size:,}")
+    print(f"    var(half-sum)  raw     : {var_hs:.5f}")
+    print(f"    var(half-diff) raw     : {var_hd:.5f}")
+    print(f"    noise floor v          : {v:.5f}")
+    print(f"    var(conserved)  s      : {var_s:.5f}")
+    print(f"    var(interaction) i     : {var_i:.5f}")
+    if var_s > 0 and var_i > 0:
+        print(f"    ratio  i/s             : {var_i / var_s:.3f}")
+    if total > 0:
+        print(f"    share conserved        : {100 * var_s / total:.1f}%")
+        print(f"    share interaction      : {100 * var_i / total:.1f}%")
+        print(f"    share noise            : {100 * v / total:.1f}%")
+    if var_hd > 0:
         print(f"    var(half-diff) - v/2   : {100 * var_i / var_hd:.1f}% of raw half-diff is real")
-        # per-line delta correlation across all values
-        cc = np.corrcoef(dk.ravel(), dr.ravel())[0, 1]
-        print(f"    corr(d_K562, d_RPE1)   : {cc:.3f}")
+    cc = np.corrcoef(d_a.ravel(), d_b.ravel())[0, 1]
+    print(f"    corr(d_A, d_B)         : {cc:.3f}")
 
-    print(f"=== genes shared        : {len(genes):,}")
-    print(f"=== targets shared      : {len(shared_t):,}")
-    print(f"=== control rows        : K562 {n_k}, RPE1 {n_r}")
-    print(f"=== target genes masked : {n_masked}")
+
+def main(path_a, path_b):
+    a = load_pseudobulk(path_a)
+    b = load_pseudobulk(path_b)
+    al = align(a, b)
+
+    half_sum = (al.delta_a + al.delta_b) / 2.0
+    half_diff = (al.delta_a - al.delta_b) / 2.0
+    mask = al.target_gene_mask
+    v = al.noise_var
+
+    print(f"=== screen A            : {a.name}")
+    print(f"=== screen B            : {b.name}")
+    print(f"=== genes shared        : {len(al.genes):,}")
+    print(f"=== targets shared      : {len(al.targets):,}")
+    print(f"=== noise floor         : {v:.5f}  (A {al.noise_var_a:.5f} / B {al.noise_var_b:.5f})")
+    print(f"=== target genes masked : {int((~mask).sum())}")
     print(
-        f"=== cells/pert (shared) : K562 median "
-        f"{np.nanmedian(K['cells'][rows_k]):.0f}, RPE1 median "
-        f"{np.nanmedian(R['cells'][rows_r]):.0f}"
+        f"=== cells/pert          : A median {np.nanmedian(al.n_cells_a):.0f}, "
+        f"B median {np.nanmedian(al.n_cells_b):.0f}"
     )
     print()
 
     print("ALL shared genes")
-    report("all genes, target gene masked", half_sum[mask], half_diff[mask], d_k, d_r)
+    report(
+        "all genes, target gene masked",
+        half_sum[mask],
+        half_diff[mask],
+        al.delta_a,
+        al.delta_b,
+        v,
+    )
     print()
 
-    # --- expressed-gene subset: low-expression genes are mostly noise
-    expr = (base_k > np.log1p(0.5)) & (base_r > np.log1p(0.5))
+    expressed = al.expressed
     print(
-        f"EXPRESSED subset ({expr.sum():,} of {len(genes):,} genes, "
+        f"EXPRESSED subset ({int(expressed.sum()):,} of {len(al.genes):,} genes, "
         f"control mean > 0.5 in both lines)"
     )
-    m2 = mask & expr[None, :]
+    m2 = mask & expressed[None, :]
     report(
-        "expressed genes, target masked", half_sum[m2], half_diff[m2], d_k[:, expr], d_r[:, expr]
+        "expressed genes, target masked",
+        half_sum[m2],
+        half_diff[m2],
+        al.delta_a[:, expressed],
+        al.delta_b[:, expressed],
+        v,
     )
     print()
 
-    # --- well-powered perturbations only
-    good = (K["cells"][rows_k] >= 100) & (R["cells"][rows_r] >= 100)
+    powered = al.well_powered(100)
     print(
-        f"WELL-POWERED subset ({good.sum():,} of {len(shared_t):,} "
+        f"WELL-POWERED subset ({int(powered.sum()):,} of {len(al.targets):,} "
         f"perturbations with >=100 cells in both lines)"
     )
-    m3 = mask[good][:, expr]
+    m3 = mask[powered][:, expressed]
     report(
         "expressed genes, >=100 cells, target masked",
-        half_sum[good][:, expr][m3],
-        half_diff[good][:, expr][m3],
-        d_k[good][:, expr],
-        d_r[good][:, expr],
+        half_sum[powered][:, expressed][m3],
+        half_diff[powered][:, expressed][m3],
+        al.delta_a[powered][:, expressed],
+        al.delta_b[powered][:, expressed],
+        v,
     )
+    return 0
 
 
 if __name__ == "__main__":
-    main(sys.argv[1], sys.argv[2])
+    if len(sys.argv) != 3:
+        print(__doc__)
+        sys.exit(1)
+    sys.exit(main(sys.argv[1], sys.argv[2]))
