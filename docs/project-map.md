@@ -59,7 +59,7 @@ Details in `docs/baselines.md`.
 | Leakage from related perturbations | complexes split across fit and test inflate scores by about 2 points; conclusions unchanged | `docs/baselines.md` |
 | Perfect-knob test | knobs could reach 55% and 44%; DepMap sets them well only when predicting RPE1 | `docs/predictions-p53.md` |
 | p53 status from DepMap | working in RPE1 and HepG2, absent in K562 and Jurkat | `scripts/p53_status.py` |
-| Predictions written down before the four-line run | three tests with pass/fail rules | `docs/predictions-p53.md` |
+| Predictions written down before the four-line run | three tests with pass/fail rules, plus three amendments (cleaning rules, stricter checks, complex-grouped splits) | `docs/predictions-p53.md` |
 
 ## Left to do, in order
 
@@ -77,7 +77,9 @@ Details in `docs/baselines.md`.
 4. ~~Leakage check.~~ Done: keeping each protein complex (EMBL-EBI Complex
    Portal) on one side of the split lowers every score by about 2 points;
    M3 still beats M1b and the model order is unchanged. `docs/baselines.md`,
-   `scripts/check_leakage.py`, `src/pertctx/complexes.py`.
+   `scripts/check_leakage.py`, `src/pertctx/complexes.py`. Grouped splits
+   are added to the four-line run as a sensitivity version (Amendment 3 in
+   `docs/predictions-p53.md`).
 
 ### B. The four-line run
 

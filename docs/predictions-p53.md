@@ -228,3 +228,30 @@ since division stops whether or not p53 works.
 
 If Prediction 3 passes and 3b fails, p53 targets are moving as part of a
 general stress response, and the result does not point at p53 specifically.
+
+## Amendment 3: splits that keep protein complexes together (4 December 2026)
+
+Written before any HepG2 or Jurkat response has been looked at, after the
+leakage check on K562 and RPE1 (`docs/baselines.md`, "Related perturbations
+on both sides of the split"). There, random splits put a complex partner of
+84% of test complex members in the fit set, and keeping complexes together
+lowered every score by about 2 points without changing any conclusion.
+
+**What is added.** Every prediction that uses a train/test split
+(Predictions 1, 1b, 2 and 1-gap) is also scored with grouped splits, as a
+fourth sensitivity version beside the two in Amendment 1. Predictions 3 and
+3b fit nothing and use no split, so they are unaffected.
+
+**How the groups are made.** For each pair of lines, the perturbations
+aligned between them (after the Amendment 1 cleaning rules) are grouped with
+`pertctx.complexes.complex_groups`, using the EMBL-EBI Complex Portal release
+2026-11-20 (human), as pinned in `configs/data_sources.yaml`. Perturbations
+linked by any chain of shared complexes form one group. Splits use
+`pertctx.complexes.group_thirds` with seeds 0-4; models, grids and scoring are
+otherwise exactly as in the main analysis.
+
+**How it is read.** The random-split result stays primary, since that is what
+was frozen. A conclusion that holds with random splits but not with grouped
+splits is reported as fragile, as in Amendment 1 rule 5. Because grouped
+scores vary more from seed to seed, each grouped result is reported with its
+range over the five seeds as well as its mean.
