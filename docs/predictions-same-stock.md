@@ -1,0 +1,105 @@
+# Prediction: does K562's own CRISPRi growth screen match its Perturb-seq?
+
+Written 4 December 2026, **before the growth-screen data has been downloaded
+or seen**. The commit that adds this file fixes the question, the analysis
+and the reading rules. Anything changed afterwards is reported as a change.
+
+## Where this comes from
+
+In the four-line run, a line's own DepMap essentiality, minus the average
+over all DepMap lines, matches how strongly its Perturb-seq cells respond
+only for RPE1 (Spearman −0.26). For K562 there is no match (−0.01, 95%
+interval −0.05 to +0.04) (`docs/four-line-results.md`, "DepMap profiles").
+
+That leaves two explanations for K562:
+
+- **A. The source.** DepMap's K562 is a different stock, screened with Cas9
+  cutting. Essentiality measured in the Perturb-seq cells themselves, by the
+  same CRISPRi method, would match.
+- **B. The line.** In K562, a gene being more or less essential than average
+  does not show up as a bigger or smaller transcriptional response, whoever
+  measures it.
+
+Replogle et al. 2022 ran a CRISPRi growth screen in the same dCas9-KRAB K562
+line as their Perturb-seq (checked in the full text, PMC9380471). That growth
+phenotype (gamma) tells A from B. This cannot be done for RPE1: Replogle's
+RPE1 growth screen used a different engineered RPE1 line.
+
+## Data
+
+The K562 gene-level growth phenotype (gamma) from Replogle et al. 2022's
+supplementary tables. The tables are fetched through the Europe PMC
+supplementary-files API for PMC9380471 and checked against the MD5 sums that
+PMC publishes. Only the table holding K562 gamma is kept.
+
+- If the table gives gamma per guide only, a gene's value is the mean over
+  its guides.
+- Genes are matched to Perturb-seq targets by HGNC symbol, with the same
+  rule as the programs analysis (approved symbol first, then an unambiguous
+  previous symbol).
+- Gamma is used as published. Negative means a gene's loss slows growth,
+  the same direction as Chronos.
+
+Before the main test, one reading check, not a test: the raw Spearman
+between gamma and K562 response size should be clearly negative. Replogle
+report −0.51 for their own response measure. If it is near zero or
+positive, the table has been misread. That is fixed before going on, and
+the fix is reported.
+
+## The analysis
+
+- **Response size:** exactly as in `scripts/check_depmap_profiles.py`.
+  Mean squared delta over expressed genes, own target excluded, minus the
+  noise expected for the cell count. Main version, one row per target.
+- **All-line average:** DepMap 24Q4 Chronos, mean over all lines. This is
+  unchanged from the earlier check.
+
+A single growth screen has no all-line average of its own, and gamma and
+Chronos are on different scales. So the line-specific part is taken out with
+a **partial Spearman** instead of a difference. Rank the three variables,
+regress the response-size ranks and the essentiality ranks each on the
+all-line ranks, and correlate the two sets of residuals.
+
+| statistic | essentiality | genes |
+|---|---|---|
+| **P_growth** (primary) | Replogle K562 gamma | K562 targets with gamma and DepMap |
+| P_depmap | DepMap K562 Chronos | the same genes |
+| P_rpe1 (positive control) | DepMap RPE1 (5 RPE1-ss clones) | RPE1 targets in DepMap |
+
+Uncertainty: 2,000 bootstrap resamples of perturbations, seed 0, giving 95%
+percentile intervals. P_growth and P_depmap are computed on the same
+resamples, so their difference is paired.
+
+## Reading rules
+
+0. **Positive control.** P_rpe1's interval must lie below zero. If it does
+   not, the partial-correlation method is not picking up the effect already
+   seen with residuals, and the test is reported as uninformative.
+1. **A is supported** if P_growth's interval lies below zero *and* the
+   paired difference P_growth − P_depmap lies below zero. K562's own
+   CRISPRi screen matches its Perturb-seq where DepMap's K562 does not.
+2. **B is supported** if P_growth's interval includes zero or lies above it.
+   Even same-stock, same-method essentiality adds nothing beyond the
+   all-line average in K562.
+3. **Partial** if P_growth's interval lies below zero but the difference
+   from P_depmap includes zero.
+
+P_growth is also put next to P_rpe1 for size. That comparison is
+descriptive, with no rule.
+
+## What this can and cannot show
+
+- If A holds, it cannot say whether the stock or the method (CRISPRi vs
+  Cas9) is what matters. Both differ between DepMap and the Perturb-seq.
+- Replogle chose the K562 Perturb-seq targets partly from earlier CRISPRi
+  growth screens, so gamma's range among them is narrow. That works against
+  finding a match, not for it.
+- The K562 responses themselves have been analysed many times in this
+  project. What is new here is the predictor, gamma, which has never been
+  looked at. So this is a pre-registered test of a new predictor on
+  familiar responses, not a test on fresh data.
+- A small effect can still clear zero: with about 1,800 genes, intervals are
+  about ±0.05 wide.
+
+Reproduce with `python scripts/check_same_stock.py` once it exists. The
+result goes in `docs/four-line-results.md` and `docs/report.md`.
