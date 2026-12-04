@@ -8,8 +8,13 @@ the table is comparable.
 Each perturbation's own target gene is excluded throughout: a knockdown
 lowering its own target is free to predict and would flatter everything.
 
+Pass --precision-weights to weight each perturbation in the fit by how well
+it was measured, instead of giving every perturbation an equal say. Scoring
+is unweighted either way, so the two runs are comparable.
+
 Usage:
-    python scripts/fit_transfer.py K562=<a.h5ad> RPE1=<b.h5ad>
+    python scripts/fit_transfer.py [--precision-weights|--reliability-weights] \
+        K562=<a.h5ad> RPE1=<b.h5ad>
 """
 
 import sys
@@ -18,6 +23,7 @@ import numpy as np
 
 from pertctx.deltas import align, load_pseudobulk
 from pertctx.metrics import HEADER, format_row
+from pertctx.reliability import profile_noise, reliability
 from pertctx.transfer import (
     FeatureAffine,
     FeatureScale,
@@ -50,18 +56,25 @@ def choose(model_cls, param_name, values, train, val):
     return best
 
 
-def run_direction(src_name, tgt_name, d_src, d_tgt, mask, phi, rng):
+def run_direction(src_name, tgt_name, d_src, d_tgt, mask, phi, rng, row_weight=None):
+    """row_weight gives each perturbation a say proportional to how well it
+    was measured. Without it every perturbation counts equally, so one read
+    from 20 cells carries the same weight as one from 500."""
     n = d_src.shape[0]
     order = rng.permutation(n)
     third = n // 3
     i_fit, i_val, i_test = order[:third], order[third : 2 * third], order[2 * third :]
+
+    w = np.ones(n) if row_weight is None else row_weight
 
     def part(idx):
         return {
             "d_src": d_src[idx],
             "d_tgt": d_tgt[idx],
             "mask": mask[idx],
-            "weights": mask[idx].astype(np.float64),
+            # Scoring stays unweighted; only the fit is weighted, so the
+            # two settings are graded on exactly the same test set.
+            "weights": mask[idx].astype(np.float64) * w[idx][:, None],
             "phi": phi,
         }
 
@@ -141,12 +154,47 @@ def run_direction(src_name, tgt_name, d_src, d_tgt, mask, phi, rng):
     print()
 
 
+def precision_weights(noise_var, control_cells, n_cells):
+    """Each perturbation's say, proportional to 1 / its measurement noise.
+
+    A pseudobulk profile over n cells has noise ~ v0 / n, so this is
+    proportional to cell count. This turns out to be the wrong thing to
+    weight by here: breaking an important gene kills cells, so the
+    best-covered perturbations are the ones that did least. See
+    docs/baselines.md.
+    """
+    noise = profile_noise(noise_var, control_cells, n_cells)
+    w = 1.0 / noise
+    return w / w.mean()
+
+
+def reliability_weights(deltas, noise_var, control_cells, n_cells):
+    """Each perturbation's say, proportional to the share of what was
+    measured that is real signal rather than noise.
+
+    Unlike precision this accounts for effect size as well as coverage, so a
+    perturbation that did a lot with few cells still counts.
+    """
+    noise = profile_noise(noise_var, control_cells, n_cells)
+    w = reliability(np.nanvar(deltas, axis=1), noise)
+    return w / w.mean()
+
+
 def main(args):
+    mode = "flat"
+    for flag, name in (
+        ("--precision-weights", "precision"),
+        ("--reliability-weights", "reliability"),
+    ):
+        if flag in args:
+            mode = name
+            args = [a for a in args if a != flag]
     if len(args) != 2 or any("=" not in a for a in args):
         print(__doc__)
         return 1
     (n1, p1), (n2, p2) = (a.split("=", 1) for a in args)
-    al = align(load_pseudobulk(p1, n1), load_pseudobulk(p2, n2))
+    b1, b2 = load_pseudobulk(p1, n1), load_pseudobulk(p2, n2)
+    al = align(b1, b2)
 
     expressed = al.expressed
     d_a = al.delta_a[:, expressed]
@@ -163,10 +211,26 @@ def main(args):
     print("predicting no change; negative is worse than saying nothing happened.")
     print()
 
+    w_a = w_b = None
+    ctrl_a = np.median(b1.n_cells[b1.is_control])
+    ctrl_b = np.median(b2.n_cells[b2.is_control])
+    if mode == "precision":
+        w_a = precision_weights(al.noise_var_a, ctrl_a, al.n_cells_a)
+        w_b = precision_weights(al.noise_var_b, ctrl_b, al.n_cells_b)
+    elif mode == "reliability":
+        w_a = reliability_weights(np.where(mask, d_a, np.nan), al.noise_var_a, ctrl_a, al.n_cells_a)
+        w_b = reliability_weights(np.where(mask, d_b, np.nan), al.noise_var_b, ctrl_b, al.n_cells_b)
+    if w_a is not None:
+        print(f"fitting weighted by {mode}; scoring is unweighted")
+        print(
+            f"weight spread  : A {w_a.min():.2f}-{w_a.max():.2f}, B {w_b.min():.2f}-{w_b.max():.2f}"
+        )
+        print()
+
     rng = np.random.default_rng(SEED)
-    run_direction(n1, n2, d_a, d_b, mask, expression_features(base_a, base_b), rng)
+    run_direction(n1, n2, d_a, d_b, mask, expression_features(base_a, base_b), rng, w_b)
     rng = np.random.default_rng(SEED)
-    run_direction(n2, n1, d_b, d_a, mask, expression_features(base_b, base_a), rng)
+    run_direction(n2, n1, d_b, d_a, mask, expression_features(base_b, base_a), rng, w_a)
     return 0
 
 

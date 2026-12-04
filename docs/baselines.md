@@ -148,3 +148,39 @@ The duplicate script has been deleted and scoring now lives only in
   `docs/replicate-structure.md` applies: there is no trustworthy upper bound
   here to say how much of the remaining error is even reducible.
 - One split, one seed, not repeated.
+
+## Weighting the fit by measurement quality does not help
+
+Added 4 December 2026. Reproduce with `--precision-weights` or
+`--reliability-weights` on `scripts/fit_transfer.py`. Scoring is unweighted in
+every run, so the three are graded on the same test perturbations.
+
+Since some perturbations are measured from 20 cells and others from 500, it
+seemed obvious that the well-measured ones should count for more in the fit.
+Two versions were tried, and both made the best model worse:
+
+| M1b, error removed vs zero | equal weight | by cell count | by signal share |
+|---|---|---|---|
+| K562 -> RPE1 | **32.3%** | 29.9% | 28.9% |
+| RPE1 -> K562 | **16.8%** | 15.9% | 8.2% |
+
+**Weighting by cell count** gives each perturbation a say proportional to
+1 / its noise. It fails because breaking an important gene kills cells, so the
+best-covered perturbations are the ones that did least: transferability
+correlates -0.32 with cell count. This upweights the uninformative ones.
+
+**Weighting by signal share** (reliability, `pertctx.reliability`) fixes that
+and upweights strong perturbations instead. It fails worse, and the reason is
+the more useful lesson. Weighting is only a noise fix if every perturbation
+shares the same true per-gene scale and offset. They do not: a strong
+perturbation moves a gene further than a weak one does. Weighting toward strong
+perturbations makes the model learn what strong perturbations do, and then it
+is scored on mostly weak ones, so it overshoots them. Weighting traded noise for
+bias, and here the bias is larger.
+
+So measurement noise is not what limits prediction. It explains why raw
+correlations look low (see `docs/interaction-measurement.md`), but the models'
+real limit is that one scale and one offset per gene cannot describe how
+responses differ between perturbations. A model would need to know something
+about the perturbation, not just the gene, to do better -- which is the
+argument for adding perturbation-level features such as DepMap essentiality.
