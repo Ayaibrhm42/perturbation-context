@@ -12,7 +12,9 @@ repos:
       - id: check-toml
       - id: check-merge-conflict
       - id: end-of-file-fixer
+        exclude: ^configs/genesets/   # pinned downloads, kept byte-for-byte for their MD5
       - id: trailing-whitespace
+        exclude: ^configs/genesets/
 
   # Ruff from the project environment, so the version matches conda-lock.yml
   # exactly (the same ruff that CI uses).

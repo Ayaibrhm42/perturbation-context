@@ -1,0 +1,124 @@
+# Predictions for the four-line run: does p53 explain the one-way result?
+
+Written 4 December 2026, **before any HepG2 or Jurkat Perturb-seq data has
+been analysed**. Both files were downloaded and checksum-verified only. The
+commit that adds this file fixes the predictions and the analysis; anything
+changed afterwards will be reported as a change.
+
+## Where this comes from
+
+On K562 and RPE1, the DepMap essentiality knob (M3, `docs/baselines.md`)
+improves transfer into RPE1 but not into K562. An "oracle" check, letting
+each test perturbation set its own best knobs, removes 55% of error into RPE1
+and 44% into K562. So knobs could help in both directions; DepMap only says
+how to set them when the target is RPE1.
+
+One candidate reason: RPE1 has a working p53 response and K562 does not. If
+the response to losing an essential gene is partly p53 being triggered in
+proportion to the damage, essentiality would predict response size where p53
+works and not where it is absent.
+
+## p53 status of the four lines, from DepMap
+
+Reproduce with `python scripts/p53_status.py`. Read from CRISPR scores, not
+annotation: where p53 works, knocking out TP53 speeds growth and knocking out
+MDM2 (which keeps p53 off) is lethal.
+
+| line | TP53 | MDM2 | PPM1D | USP7 | CDKN1A | p53 working |
+|---|---|---|---|---|---|---|
+| RPE1 (5 RPE1-ss clones) | +1.85 | -1.76 | -0.86 | -1.28 | +1.15 | yes |
+| HepG2 | +0.97 | -1.63 | -0.72 | -1.44 | +0.56 | yes |
+| K562 | +0.16 | -0.32 | -0.16 | -0.63 | +0.02 | no |
+| Jurkat | +0.10 | -0.17 | +0.16 | -0.43 | +0.11 | no |
+
+Across all 1,178 DepMap lines TP53 runs from -0.01 (10th percentile) to +1.10
+(90th), so RPE1 and HepG2 are at the p53-working end and K562 and Jurkat at
+the other.
+
+**The main limitation, stated up front.** p53 status here coincides exactly
+with lineage: the two p53-working lines are adherent, non-blood lines and the
+two without are blood cancer lines. Predictions 1 and 2 cannot tell p53 apart
+from lineage. Prediction 3 looks at p53's own target genes and is the only one
+that points at p53 specifically. A fifth line where p53 status and lineage
+disagree would be needed to separate them.
+
+## What is frozen
+
+Models, features, metrics, the split procedure and the regularisation grids
+are as in `scripts/fit_transfer.py` and `src/pertctx/` at this commit. Five
+splits, seeds 0-4. New code may only load and align HepG2 and Jurkat (single
+cell to pseudobulk via `pertctx.scperturb`), not change how anything is fitted
+or scored. The p53 target genes are MSigDB `HALLMARK_P53_PATHWAY` (M5939,
+Liberzon et al. 2015, Cell Systems, PMID 26771021, CC BY 4.0), 200 genes,
+saved as `configs/genesets/HALLMARK_P53_PATHWAY.json` (downloaded 4 December
+2026 from gsea-msigdb.org, MD5 `8ae500379223ea1aaa6c922e357468cd`).
+
+K562 <-> RPE1 is where the idea came from, so it is reported but not counted
+as confirmation. The confirmatory set is the 10 directed pairs involving
+HepG2 or Jurkat.
+
+## Prediction 1: the line-specific knob helps only into p53-working lines
+
+For each directed pair, **L** = (M3 line-specific) minus (M3 all-line), in %
+error removed vs zero, on the quarter of test perturbations whose
+essentiality differs most between the two lines, averaged over the 5 splits.
+
+- Into a p53-working target (5 pairs): K562->HepG2, Jurkat->HepG2,
+  RPE1->HepG2, Jurkat->RPE1, HepG2->RPE1.
+- Into a p53-absent target (5 pairs): HepG2->K562, Jurkat->K562,
+  K562->Jurkat, RPE1->Jurkat, HepG2->Jurkat.
+
+**Supported** if mean L is higher into p53-working targets than into
+p53-absent targets, and L > 0 in at least 4 of the 5 p53-working pairs.
+**Refuted** if mean L into p53-absent targets is equal or higher.
+
+## Prediction 1b: HepG2 separates p53 from noise
+
+The other explanation is that K562's DepMap score comes from one screen and
+RPE1's from an average of five, so the K562 knob-setter is noisier. HepG2 has
+one screen and working p53, so the two explanations disagree about it:
+
+- p53 predicts mean L over the three pairs into HepG2 is above +1 point.
+- Single-screen noise predicts it is near zero, like K562.
+
+## Prediction 2: lines with the same p53 status transfer better
+
+For each target line, M1b's % error removed vs zero from each of the three
+possible source lines, averaged over the 5 splits. **Predicted:** for every
+target, the best source is the one with the same p53 status (K562 for Jurkat,
+Jurkat for K562, RPE1 for HepG2, HepG2 for RPE1). Confounded with lineage, see
+above; reported, but not evidence for p53 over lineage.
+
+## Prediction 3: p53 target genes track essentiality only where p53 works
+
+Within each line separately, no transfer. For each perturbation, the p53
+score is the mean delta over Hallmark p53 genes expressed in that line,
+excluding the perturbed gene. Perturbations of TP53, MDM2, PPM1D and USP7 are
+left out, since they act on p53 directly rather than through damage.
+
+ρ_p53 is the Spearman correlation, across perturbations, between the p53
+score and the line's own Chronos score for the perturbed gene. Because
+essential knockdowns move many genes, the same is computed for 1,000 random
+sets of expressed genes of the same size (seed 0), and
+
+    S = median(ρ_random) - ρ_p53
+
+so S > 0 means p53 targets rise with essentiality more than genes in general.
+
+**Supported** if both p53-working lines have higher S than both p53-absent
+lines: min(S_RPE1, S_HepG2) > max(S_K562, S_Jurkat).
+**Refuted** otherwise.
+
+This is blind for HepG2 and Jurkat only. K562 and RPE1 have been analysed
+before, though never this way.
+
+## How the results will be read
+
+- 3 supported: p53 is a specific mechanism, whatever 1 and 2 show.
+- 1 and 2 supported, 3 refuted: lines split by lineage or something
+  correlated with it, not shown to be p53.
+- 1b near zero: single-screen noise is the simpler explanation, and the
+  DepMap knob should be built from more than one screen where possible.
+- 1 refuted: the one-way result was specific to K562 and RPE1.
+
+All outcomes will be reported, including refutations.
