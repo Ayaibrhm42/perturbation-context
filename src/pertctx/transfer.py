@@ -14,6 +14,11 @@ source line's delta, so they differ only in where the scale comes from:
                    in both lines. This is the only one that could be applied
                    to a line with no perturbation data at all, since
                    unperturbed expression is always obtainable.
+    EssentialityAffine
+                   PerGeneAffine with a per-perturbation knob on the offset
+                   and on the scale, set from features of the knocked-down
+                   gene (DepMap essentiality). The only model here that knows
+                   which gene was perturbed.
 
 Every fit reduces to two sums per gene over the training perturbations,
 
@@ -216,3 +221,103 @@ class FeatureAffine:
 
     def predict(self, d_src, **_):
         return self.offsets + self.scales * d_src
+
+
+@dataclass
+class EssentialityAffine:
+    """PerGeneAffine with a per-perturbation knob on each term.
+
+        pred[p, g] = a[p] * offset[g] + b[p] * scale[g] * d_src[p, g]
+        a[p] = 1 + f[p] . gamma        b[p] = 1 + f[p] . beta
+
+    f[p] are perturbation features (here DepMap essentiality), standardised on
+    the fit set. Each knob starts at 1, so with no information the model is
+    exactly PerGeneAffine. A perturbation with a missing feature gets 0 for
+    it after standardising, i.e. a neutral knob, not a guess.
+
+    gamma reads as "one sd of this feature changes the shared response by
+    gamma", beta as "and the perturbation-specific response by beta". That is
+    2K numbers on top of PerGeneAffine, so there is little to overfit.
+
+    Fitted by alternating two exact least-squares steps: per-gene offset and
+    scale given the knobs, then gamma and beta given the per-gene terms.
+    """
+
+    shrink: float = 1.0
+    ridge: float = 1e-3
+    n_iter: int = 10
+    scales: np.ndarray = None
+    offsets: np.ndarray = None
+    gamma: np.ndarray = None
+    beta: np.ndarray = None
+    mu_: np.ndarray = None
+    sd_: np.ndarray = None
+
+    def _standardise(self, pfeat):
+        z = (np.asarray(pfeat, dtype=np.float64) - self.mu_) / self.sd_
+        return np.where(np.isfinite(z), z, 0.0)
+
+    def _knobs(self, f):
+        return 1.0 + f @ self.gamma, 1.0 + f @ self.beta
+
+    def _fit_genes(self, u, v, y, w):
+        """Per-gene least squares y ~ offset*u + scale*v, scale shrunk to pooled.
+
+        With u = 1 this is exactly PerGeneAffine.
+        """
+        suu = np.nansum(w * u * u, axis=0)
+        suv = np.nansum(w * u * v, axis=0)
+        svv = np.nansum(w * v * v, axis=0)
+        suy = np.nansum(w * u * y, axis=0)
+        svy = np.nansum(w * v * y, axis=0)
+        suu_safe = np.where(suu > 0, suu, 1.0)
+        den = svv - suv**2 / suu_safe  # v with u partialled out
+        num = svy - suv * suy / suu_safe
+        total = den.sum()
+        pooled = float(num.sum() / total) if total > 0 else 0.0
+        prior = self.shrink * den.mean()
+        self.scales = (num + prior * pooled) / (den + prior)
+        self.offsets = (suy - self.scales * suv) / suu_safe
+
+    def _fit_knobs(self, f, x, y, w):
+        """gamma, beta by ridge least squares, given per-gene terms."""
+        o, s = self.offsets, self.scales
+        sx = s * x
+        r = y - o - sx  # what the neutral knobs leave unexplained
+        c_oo = np.nansum(w * o * o, axis=1)
+        c_os = np.nansum(w * o * sx, axis=1)
+        c_ss = np.nansum(w * sx * sx, axis=1)
+        k = f.shape[1]
+        a = np.empty((2 * k, 2 * k))
+        a[:k, :k] = f.T @ (c_oo[:, None] * f)
+        a[:k, k:] = a[k:, :k] = f.T @ (c_os[:, None] * f)
+        a[k:, k:] = f.T @ (c_ss[:, None] * f)
+        b = np.concatenate(
+            [f.T @ np.nansum(w * r * o, axis=1), f.T @ np.nansum(w * r * sx, axis=1)]
+        )
+        a = a + self.ridge * np.trace(a) / (2 * k) * np.eye(2 * k)
+        # lstsq, not solve: a feature with no spread gives an all-zero block,
+        # and the minimum-norm answer there is the neutral knob.
+        theta = np.linalg.lstsq(a, b, rcond=None)[0]
+        self.gamma, self.beta = theta[:k], theta[k:]
+
+    def fit(self, d_src, d_tgt, weights, pfeat=None, **_):
+        pfeat = np.asarray(pfeat, dtype=np.float64)
+        self.mu_ = np.nanmean(pfeat, axis=0)
+        sd = np.nanstd(pfeat, axis=0)
+        self.sd_ = np.where(sd > 0, sd, 1.0)
+        f = self._standardise(pfeat)
+        w = np.where(np.isfinite(d_src) & np.isfinite(d_tgt), weights, 0.0)
+        x, y = np.nan_to_num(d_src), np.nan_to_num(d_tgt)
+
+        k = f.shape[1]
+        self.gamma, self.beta = np.zeros(k), np.zeros(k)
+        for _ in range(self.n_iter):
+            ka, kb = self._knobs(f)
+            self._fit_genes(np.broadcast_to(ka[:, None], x.shape), kb[:, None] * x, y, w)
+            self._fit_knobs(f, x, y, w)
+        return self
+
+    def predict(self, d_src, pfeat=None, **_):
+        ka, kb = self._knobs(self._standardise(pfeat))
+        return ka[:, None] * self.offsets + kb[:, None] * self.scales * d_src

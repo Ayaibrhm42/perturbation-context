@@ -10,6 +10,7 @@ import numpy as np
 import pytest
 
 from pertctx.transfer import (
+    EssentialityAffine,
     FeatureAffine,
     FeatureScale,
     GlobalScale,
@@ -166,3 +167,53 @@ def test_feature_affine_fits_a_pure_offset_that_feature_scale_cannot():
 
     scale_only = FeatureScale(ridge=1e-12).fit(phi=phi, **data)
     assert not np.allclose(scale_only.predict(data["d_src"]), data["d_tgt"])
+
+
+def knob_data(gamma, beta, n_pert=400, n_gene=30, seed=1):
+    """Data built exactly from the EssentialityAffine model, features already standard."""
+    rng = np.random.default_rng(seed)
+    f = rng.normal(size=(n_pert, len(gamma)))
+    f = (f - f.mean(0)) / f.std(0)
+    scales = rng.uniform(0.3, 1.5, size=n_gene)
+    offsets = rng.normal(scale=0.5, size=n_gene)
+    d_src = rng.normal(size=(n_pert, n_gene))
+    a, b = 1 + f @ gamma, 1 + f @ beta
+    d_tgt = a[:, None] * offsets + b[:, None] * scales * d_src
+    return {"d_src": d_src, "d_tgt": d_tgt, "weights": np.ones_like(d_src), "pfeat": f}
+
+
+def test_essentiality_affine_recovers_the_knobs_it_was_built_from():
+    gamma, beta = np.array([0.3, -0.1]), np.array([-0.2, 0.15])
+    data = knob_data(gamma, beta)
+    model = EssentialityAffine(shrink=0.0, ridge=0.0, n_iter=50).fit(**data)
+    assert model.gamma == pytest.approx(gamma, abs=1e-3)
+    assert model.beta == pytest.approx(beta, abs=1e-3)
+    pred = model.predict(data["d_src"], pfeat=data["pfeat"])
+    assert pred == pytest.approx(data["d_tgt"], abs=1e-3)
+
+
+def test_essentiality_affine_without_information_is_per_gene_affine():
+    """A constant feature carries nothing, so the knobs must stay at 1."""
+    data = synthetic(np.linspace(0.5, 2.0, N_GENE), offsets=np.linspace(-1, 1, N_GENE))
+    pfeat = np.full((N_PERT, 1), 3.0)
+    knob = EssentialityAffine(shrink=1.0).fit(**data, pfeat=pfeat)
+    plain = PerGeneAffine(shrink=1.0).fit(**data)
+    assert knob.scales == pytest.approx(plain.scales)
+    assert knob.offsets == pytest.approx(plain.offsets)
+
+
+def test_missing_feature_gives_a_neutral_knob():
+    data = knob_data(np.array([0.3]), np.array([-0.2]))
+    model = EssentialityAffine(shrink=0.0, ridge=0.0, n_iter=50).fit(**data)
+    x = np.ones((1, data["d_src"].shape[1]))
+    got = model.predict(x, pfeat=np.array([[np.nan]]))
+    assert got[0] == pytest.approx(model.offsets + model.scales)
+
+
+def test_new_perturbations_are_standardised_with_fit_set_statistics():
+    data = knob_data(np.array([0.3]), np.array([-0.2]))
+    data["pfeat"] = data["pfeat"] * 2.0 + 5.0  # same information, other units
+    model = EssentialityAffine(shrink=0.0, ridge=0.0, n_iter=50).fit(**data)
+    x = data["d_src"][:3]
+    one = model.predict(x, pfeat=data["pfeat"][:3])
+    assert one == pytest.approx(data["d_tgt"][:3], abs=1e-3)

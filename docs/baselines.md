@@ -184,3 +184,76 @@ real limit is that one scale and one offset per gene cannot describe how
 responses differ between perturbations. A model would need to know something
 about the perturbation, not just the gene, to do better -- which is the
 argument for adding perturbation-level features such as DepMap essentiality.
+
+## Knowing which gene was knocked down: DepMap essentiality (M3)
+
+Added 4 December 2026. Reproduce with `scripts/fit_transfer.py` (add
+`--seed 0` to `--seed 4` for the five splits below). Output for seed 0 is in
+`results/transfer_k562_rpe1_depmap.txt`.
+
+Every model above uses the same per-gene rule for every perturbation, so none
+of them knows which gene was knocked down. M3 is M1b plus two knobs per
+perturbation, one on the per-gene offset and one on the per-gene scale, set
+from DepMap 24Q4 Chronos scores of the knocked-down gene
+(`pertctx.essentiality`, `EssentialityAffine`). Both knobs start at 1, so a
+perturbation with no DepMap score falls back to M1b. It adds 2 numbers per
+feature to M1b, so there is little to overfit.
+
+Two versions, to test whether the cell-line-specific part matters:
+
+- **line**: essentiality in the target line, and target minus source.
+- **all-line** (the control): the mean over all 1,178 DepMap lines.
+
+RPE1 is not in DepMap. Its five CRISPR-screened RPE1-ss clones, derived from
+hTERT RPE-1 with different whole-chromosome changes, are averaged as a
+stand-in. They agree with each other at r = 0.89 on these targets, against
+0.84 with a typical other line.
+
+Error removed vs zero, five random splits:
+
+| split | K562 -> RPE1: M1b | M3 line | M3 all-line | RPE1 -> K562: M1b | M3 line | M3 all-line |
+|---|---|---|---|---|---|---|
+| 0 | 32.3% | **38.5%** | 37.2% | 16.8% | 17.8% | 17.9% |
+| 1 | 31.6% | **36.7%** | 35.8% | 16.1% | 17.0% | 17.2% |
+| 2 | 31.0% | **36.4%** | 35.5% | 16.2% | 17.3% | 17.3% |
+| 3 | 33.2% | **38.1%** | 37.2% | 15.5% | 16.4% | 16.2% |
+| 4 | 31.5% | **38.0%** | 36.6% | 16.5% | 17.1% | 17.3% |
+
+On the quarter of test perturbations whose gene differs most in essentiality
+between the two lines (median |difference| 0.66):
+
+| split | K562 -> RPE1: M1b | M3 line | M3 all-line | RPE1 -> K562: M1b | M3 line | M3 all-line |
+|---|---|---|---|---|---|---|
+| 0 | 27.2% | **37.0%** | 32.6% | 19.5% | 20.8% | 20.6% |
+| 1 | 29.2% | **36.8%** | 34.1% | 18.4% | 20.8% | 20.3% |
+| 2 | 27.9% | **35.5%** | 32.7% | 15.2% | 16.3% | 16.0% |
+| 3 | 28.8% | **35.9%** | 33.7% | 13.2% | 14.6% | 14.2% |
+| 4 | 28.0% | **37.7%** | 33.4% | 14.4% | 14.6% | 15.1% |
+
+**What holds in every split.**
+
+1. Knowing how essential the knocked-down gene is improves transfer in both
+   directions: +5 to +6.5 points K562 -> RPE1, about +1 point RPE1 -> K562.
+   This is the first model here to beat M1b, and it does so with a handful of
+   parameters that each mean something.
+2. Most of that gain is general essentiality, which the all-line control
+   already captures. The fitted knobs read sensibly: one standard deviation
+   *less* essential in the target line scales the shared response by about
+   0.57 and the perturbation's own response by 0.68-0.78. Knocking down a
+   gene the cell depends on produces a bigger response, of both kinds.
+3. Line-specific essentiality adds a little overall (+0.9 to +1.4 points) and
+   more where the lines differ most: on that quarter, +2.2 to +4.4 points over
+   the all-line control, K562 -> RPE1, in all five splits.
+
+**What does not hold.** In the RPE1 -> K562 direction line-specific
+essentiality adds nothing over the all-line mean, even on the most-different
+quarter. It is not clear why. It is not the RPE1 stand-in failing, since the
+line-specific gain appears in the direction where RPE1 is the target. K562
+responses are smaller and leave less to explain (16-18% is removed by any
+reasonable model), which may be all it is. HepG2 and Jurkat are both in DepMap
+directly, so the four-line comparison can tell these apart.
+
+**What this does not establish.** All five splits reuse the same 2,055
+perturbations, so they are not independent experiments; they show the result
+is not one lucky split, not that it generalises. The quartiles have 165
+perturbations each.

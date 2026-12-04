@@ -8,23 +8,34 @@ the table is comparable.
 Each perturbation's own target gene is excluded throughout: a knockdown
 lowering its own target is free to predict and would flatter everything.
 
+M3 adds a per-perturbation knob set from DepMap essentiality of the knocked-
+down gene. It is fitted twice: with line-specific essentiality (target line,
+and target minus source) and, as the control, with only the all-line mean.
+If the control does as well, the line-specific part adds nothing.
+
 Pass --precision-weights to weight each perturbation in the fit by how well
 it was measured, instead of giving every perturbation an equal say. Scoring
 is unweighted either way, so the two runs are comparable.
 
 Usage:
     python scripts/fit_transfer.py [--precision-weights|--reliability-weights] \
-        K562=<a.h5ad> RPE1=<b.h5ad>
+        [--seed N] K562=<a.h5ad> RPE1=<b.h5ad>
+
+--seed picks a different random split of perturbations into fit, validation
+and test; the default is 0.
 """
 
 import sys
 
 import numpy as np
 
+from pertctx.config import load_config
 from pertctx.deltas import align, load_pseudobulk
-from pertctx.metrics import HEADER, format_row
+from pertctx.essentiality import transfer_features
+from pertctx.metrics import HEADER, format_row, variance_explained
 from pertctx.reliability import profile_noise, reliability
 from pertctx.transfer import (
+    EssentialityAffine,
     FeatureAffine,
     FeatureScale,
     GlobalScale,
@@ -36,6 +47,15 @@ from pertctx.transfer import (
 SEED = 0
 SHRINKS = [0.0, 0.1, 0.3, 1.0, 3.0, 10.0, 30.0, 100.0]
 RIDGES = [1e-4, 1e-3, 1e-2, 1e-1, 1.0]
+KNOB_RIDGES = [1e-4, 1e-3, 1e-2, 1e-1, 1.0, 10.0]
+
+# Which essentiality columns each M3 variant sees. target minus source is
+# kept with target rather than source, since source + difference = target
+# exactly and all three together would be rank deficient.
+KNOB_SETS = {
+    "line": ["chronos_tgt", "chronos_tgt_minus_src"],
+    "all-line": ["chronos_all_lines"],
+}
 
 
 def masked(arr, mask):
@@ -48,7 +68,7 @@ def choose(model_cls, param_name, values, train, val):
     best, best_mse = None, np.inf
     for v in values:
         model = model_cls(**{param_name: v}).fit(**train)
-        pred = masked(model.predict(val["d_src"]), val["mask"])
+        pred = masked(model.predict(**val), val["mask"])
         truth = masked(val["d_tgt"], val["mask"])
         mse = float(np.nanmean((pred - truth) ** 2))
         if mse < best_mse:
@@ -56,7 +76,9 @@ def choose(model_cls, param_name, values, train, val):
     return best
 
 
-def run_direction(src_name, tgt_name, d_src, d_tgt, mask, phi, rng, row_weight=None):
+def run_direction(
+    src_name, tgt_name, d_src, d_tgt, mask, phi, rng, row_weight=None, ess=None, ess_names=None
+):
     """row_weight gives each perturbation a say proportional to how well it
     was measured. Without it every perturbation counts equally, so one read
     from 20 cells carries the same weight as one from 500."""
@@ -79,6 +101,10 @@ def run_direction(src_name, tgt_name, d_src, d_tgt, mask, phi, rng, row_weight=N
         }
 
     fit, val, test = part(i_fit), part(i_val), part(i_test)
+
+    def with_knobs(split, idx, cols):
+        return {**split, "pfeat": ess[idx][:, [ess_names.index(c) for c in cols]]}
+
     truth = masked(test["d_tgt"], test["mask"])
 
     print(f"--- {src_name} -> {tgt_name}")
@@ -100,6 +126,20 @@ def run_direction(src_name, tgt_name, d_src, d_tgt, mask, phi, rng, row_weight=N
     feature = FeatureScale(ridge=ridge).fit(**fit)
     feature_affine = FeatureAffine(ridge=ridge_affine).fit(**fit)
 
+    knobs = {}
+    for label, cols in KNOB_SETS.items():
+        kfit, kval = with_knobs(fit, i_fit, cols), with_knobs(val, i_val, cols)
+        r = choose(
+            lambda ridge: EssentialityAffine(shrink=shrink_affine, ridge=ridge),
+            "ridge",
+            KNOB_RIDGES,
+            kfit,
+            kval,
+        )
+        model = EssentialityAffine(shrink=shrink_affine, ridge=r).fit(**kfit)
+        pred = model.predict(test["d_src"], pfeat=with_knobs(test, i_test, cols)["pfeat"])
+        knobs[label] = (model, cols, r, pred)
+
     src_mean = np.nanmean(masked(fit["d_src"], fit["mask"]), axis=0)
     tgt_mean = np.nanmean(masked(fit["d_tgt"], fit["mask"]), axis=0)
 
@@ -113,6 +153,8 @@ def run_direction(src_name, tgt_name, d_src, d_tgt, mask, phi, rng, row_weight=N
         ("M1b per-gene affine", affine.predict(test["d_src"])),
         ("M2 scale from expression", feature.predict(test["d_src"])),
         ("M2b scale+offset from expr", feature_affine.predict(test["d_src"])),
+        ("M3 DepMap knob (line)", knobs["line"][3]),
+        ("M3 DepMap knob (all-line)", knobs["all-line"][3]),
     ]
 
     print()
@@ -151,6 +193,37 @@ def run_direction(src_name, tgt_name, d_src, d_tgt, mask, phi, rng, row_weight=N
         f"src_expr {feature.weights_[2]:+.3f}, "
         f"-divergence {feature.weights_[3]:+.3f}"
     )
+    for label, (model, cols, r, _) in knobs.items():
+        print(f"    M3 ({label}) ridge={r}, per 1 sd of each feature:")
+        for c, g, b in zip(cols, model.gamma, model.beta, strict=True):
+            print(f"      {c:24s} shared response x{1 + g:.3f}, own response x{1 + b:.3f}")
+
+    # Where does the knob help? Split test perturbations by how differently
+    # essential the gene is in the two lines.
+    diff = np.abs(ess[i_test][:, ess_names.index("chronos_tgt_minus_src")])
+    has = np.isfinite(diff)
+    cuts = np.quantile(diff[has], [0.25, 0.5, 0.75])
+    group = np.where(has, np.digitize(np.nan_to_num(diff), cuts), -1)
+    labels = ["most alike", "2nd", "3rd", "most different"]
+    compare = [
+        ("M1b", affine.predict(test["d_src"])),
+        ("M3 line", knobs["line"][3]),
+        ("M3 all-line", knobs["all-line"][3]),
+    ]
+    print()
+    print("    % error removed vs zero, by |essentiality difference| between lines:")
+    heads = "".join(f"{n:>13s}" for n, _ in compare)
+    print(f"    {'quartile':16s} {'n':>5s} {'|diff|':>8s}{heads}")
+    for gi, name in [(i, labels[i]) for i in range(4)] + [(-1, "no DepMap score")]:
+        sel = group == gi
+        if not sel.any():
+            continue
+        span = f"{np.median(diff[sel]):.2f}" if gi >= 0 else "--"
+        vals = "".join(
+            f"{100 * variance_explained(masked(pr[sel], test['mask'][sel]), truth[sel]):12.1f}%"
+            for _, pr in compare
+        )
+        print(f"    {name:16s} {sel.sum():5d} {span:>8s}{vals}")
     print()
 
 
@@ -181,6 +254,11 @@ def reliability_weights(deltas, noise_var, control_cells, n_cells):
 
 
 def main(args):
+    global SEED
+    if "--seed" in args:
+        i = args.index("--seed")
+        SEED = int(args[i + 1])
+        args = args[:i] + args[i + 2 :]
     mode = "flat"
     for flag, name in (
         ("--precision-weights", "precision"),
@@ -227,10 +305,22 @@ def main(args):
         )
         print()
 
+    dm = load_config().paths.data_dir / "raw" / "depmap_24q4"
+    paths = [dm / "CRISPRGeneEffect.csv", dm / "Gene.csv", dm / "Model.csv"]
+    ess_ab, names, models = transfer_features(al.targets, n1, n2, *paths)
+    ess_ba, _, _ = transfer_features(al.targets, n2, n1, *paths)
+    print(f"DepMap stand-ins: {models}")
+    print(f"perturbations with a DepMap score: {int(np.isfinite(ess_ab[:, 0]).sum())}")
+    print()
+
     rng = np.random.default_rng(SEED)
-    run_direction(n1, n2, d_a, d_b, mask, expression_features(base_a, base_b), rng, w_b)
+    run_direction(
+        n1, n2, d_a, d_b, mask, expression_features(base_a, base_b), rng, w_b, ess_ab, names
+    )
     rng = np.random.default_rng(SEED)
-    run_direction(n2, n1, d_b, d_a, mask, expression_features(base_b, base_a), rng, w_a)
+    run_direction(
+        n2, n1, d_b, d_a, mask, expression_features(base_b, base_a), rng, w_a, ess_ba, names
+    )
     return 0
 
 
