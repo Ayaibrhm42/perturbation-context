@@ -540,6 +540,14 @@ residual from. Only K562 could be tested this way, because Replogle's RPE1
 growth screen used a different engineered RPE1 line from their RPE1
 Perturb-seq. Left as future work.
 
+Update, 4 December 2026: taken up again as a pre-registered test
+(`docs/predictions-same-stock.md`, committed before the data was fetched).
+It uses a partial Spearman controlling for the all-line average, which
+avoids the residual problem above. The code is ready
+(`scripts/check_same_stock.py`) and the pre-registered positive control
+holds: for RPE1, −0.28 (95% interval −0.31 to −0.24). The main test waits
+for the growth table to be downloaded.
+
 ## How much of each line's real response do the models get right?
 
 `python scripts/measure_capture.py` (`pertctx.capture`), main version, all
