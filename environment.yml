@@ -24,6 +24,7 @@ dependencies:
   - scanpy           # single-cell preprocessing, PCA, UMAP
   - scikit-learn
   - matplotlib
+  - openpyxl         # reads .xlsx supplementary tables
 
   # Deep learning
   - pytorch          # conda-forge build; uses the Apple GPU (MPS) on M-series Macs

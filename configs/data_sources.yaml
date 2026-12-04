@@ -38,10 +38,11 @@ replogle2022_rpe1_raw_singlecell:
   citation: Replogle et al. 2022, Cell 185(14):2559-2575
 
 replogle2022_supp_table_11:
-  # PMC serves a browser check page to scripts, so this file is fetched by
-  # hand from the article page and checked with `pertctx data verify`.
-  # Size and MD5 are from Europe PMC's full-text XML for PMC9380471.
-  url: https://pmc.ncbi.nlm.nih.gov/articles/instance/9380471/bin/NIHMS1812939-supplement-11.xlsx
+  # Checked 4 Dec 2026: Table S1, the guide library. Holds no growth phenotypes.
+  # From NCBI's PMC Cloud Service (public bucket pmc-oa-opendata); the PMC
+  # web page serves a browser check page to scripts. Size and MD5 are from
+  # Europe PMC's full-text XML for PMC9380471.
+  url: https://pmc-oa-opendata.s3.amazonaws.com/PMC9380471.1/NIHMS1812939-supplement-11.xlsx
   filename: replogle2022/NIHMS1812939-supplement-11.xlsx
   size_bytes: 1340869
   md5: "b7554e4e9e741126067a7d3964a50523"
@@ -49,8 +50,8 @@ replogle2022_supp_table_11:
   citation: Replogle et al. 2022, Cell 185(14):2559-2575
 
 replogle2022_supp_table_12:
-  # Fetched by hand, as above.
-  url: https://pmc.ncbi.nlm.nih.gov/articles/instance/9380471/bin/NIHMS1812939-supplement-12.xlsx
+  # Same source as above. Table S2, Perturb-seq summary statistics; no growth phenotypes.
+  url: https://pmc-oa-opendata.s3.amazonaws.com/PMC9380471.1/NIHMS1812939-supplement-12.xlsx
   filename: replogle2022/NIHMS1812939-supplement-12.xlsx
   size_bytes: 3000043
   md5: "f828f90e1595c2738fee4ed115e564f1"
