@@ -415,3 +415,58 @@ Practical consequence: line-specific DepMap scores should not be assumed to
 describe a Perturb-seq line just because the names match. Whether they do
 can be checked before using them, with the size-vs-residual correlation
 above, without fitting any model.
+
+### Error bars
+
+`python scripts/check_profile_uncertainty.py`: 2,000 bootstrap resamples of
+perturbations, seed 0, 95% intervals. Repeated on the 1,660 genes screened in
+all four lines (resamples paired across lines), so the differences cannot
+come from which genes each screen included.
+
+| line | own screen | 1,660 shared genes |
+|---|---|---|
+| RPE1 | −0.256 [−0.293, −0.216] | −0.273 [−0.315, −0.228] |
+| HepG2 | −0.039 [−0.082, +0.005] | −0.061 [−0.109, −0.015] |
+| K562 | −0.008 [−0.052, +0.037] | −0.021 [−0.071, +0.025] |
+| Jurkat | +0.013 [−0.031, +0.058] | +0.023 [−0.026, +0.072] |
+
+| difference | own screen | shared genes |
+|---|---|---|
+| RPE1 − HepG2 | −0.22 [−0.28, −0.16] | −0.21 [−0.28, −0.14] |
+| RPE1 − K562 | −0.25 [−0.30, −0.19] | −0.25 [−0.32, −0.18] |
+| RPE1 − Jurkat | −0.27 [−0.33, −0.21] | −0.30 [−0.36, −0.23] |
+
+Every difference excludes zero by a wide margin, on either gene set. On the
+shared genes HepG2's own value is just below zero (−0.06), so its DepMap
+residual is not entirely unrelated to its response, only far weaker than
+RPE1's.
+
+Not yet ruled out: HepG2 has the fewest cells per perturbation (median 44,
+against RPE1 70, Jurkat 84, K562 117), and noise in the response size
+weakens a rank correlation. The noise test above was about the knob, not
+this correlation, so the same check should be repeated here.
+
+### Sources checked for the next steps
+
+Checked 4 December 2026 against Europe PMC, the Replogle et al. 2022 full
+text and arXiv:
+
+- Replogle et al. 2022 (Cell, doi:10.1016/j.cell.2022.05.013) ran their own
+  CRISPRi growth screens (Figure S1). The K562 growth screen used the same
+  dCas9-KRAB K562 line as their Perturb-seq. The RPE1 growth screen did
+  **not**: it used an older dCas9-KRAB RPE1 line (Jost et al. 2017), while
+  RPE1 Perturb-seq used a newly made ZIM3-KRAB RPE1 line. They also report
+  that transcriptional response strength correlates with growth phenotype
+  in K562 (Spearman −0.51), the same kind of link we see with all-line
+  DepMap essentiality.
+- Ben-David et al. 2018 (Nature, doi:10.1038/s41586-018-0409-3) documents
+  genetic and transcriptional drift between strains of the same cancer cell
+  line. Whether K562, HepG2 and Jurkat were among the lines compared has not
+  been checked yet.
+- Dempster et al. 2021 (Genome Biology, doi:10.1186/s13059-021-02540-7) is
+  the Chronos paper.
+- Nadig et al. 2025 (Nature Genetics, doi:10.1038/s41588-025-02169-3,
+  PMC13063516) is confirmed.
+- A preprint on "escaping" cells diluting responses unequally across cell
+  types, cited by an assistant as a ResearchGate preprint from October 2026,
+  could not be found in Europe PMC and is not relied on.

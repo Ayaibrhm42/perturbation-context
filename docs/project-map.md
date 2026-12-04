@@ -103,8 +103,12 @@ Details in `docs/baselines.md`.
 - ~~Is RPE1's DepMap profile different?~~ Not more unusual, but it is the
   only line whose own departure from average essentiality relates to how its
   Perturb-seq cells respond (Spearman −0.26; others −0.04 to +0.01). This is
-  the best current explanation of the one-way result (exploratory). Open:
-  why the cancer lines' DepMap scores do not match their screened cells.
+  the best current explanation of the one-way result (exploratory). Error
+  bars: RPE1 minus every other line is −0.21 to −0.30, all intervals well
+  away from zero. Open: why the cancer lines' DepMap scores do not match
+  their screened cells; next, rule out HepG2's low cell counts weakening the
+  correlation, then test K562 with Replogle's own same-stock CRISPRi growth
+  screen.
 - **p53 or lineage?** In our four lines they coincide. A knockdown screen in a
   blood line with working p53 (MOLM-13) or a non-blood line without it
   (MDA-MB-231) would separate them. None found yet.
