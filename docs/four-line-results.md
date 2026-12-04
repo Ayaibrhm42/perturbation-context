@@ -331,3 +331,31 @@ DepMap screens themselves, for example how far each line's essentiality
 profile departs from the average line (RPE1 is near-normal; the others are
 cancer lines), or how closely the DepMap stock of each line matches the one
 screened by Perturb-seq. Neither has been tested.
+
+## Exploratory check: what is different about RPE1's DepMap profile?
+
+Written 4 December 2026 before running. Exploratory and descriptive: no
+models are fitted.
+
+The line-specific knob adds, on top of the all-line knob, how a gene's
+essentiality in the target line departs from its average over all DepMap
+lines: the residual, line minus all-line mean. It can only help if that
+residual is (a) large enough to carry information and (b) related to how the
+line actually responds in Perturb-seq. Two checks per line, on that line's
+own screen (cleaning rules, one guide pair per gene as in
+`scripts/run_programs.py`):
+
+- **Spread:** the standard deviation of the residual across the screened
+  genes. If RPE1's is at least 1.5 times every other line's, RPE1 is simply
+  more unusual, and that is the leading explanation.
+- **Relevance:** the Spearman correlation between the residual and the size
+  of the response in that line. Size is the mean squared delta over
+  expressed genes, own target excluded, minus the noise expected for a
+  profile with that many cells. Chronos is negative for essential genes, so
+  a relevant residual gives a negative correlation. If RPE1's correlation
+  is at least 0.1 more negative than HepG2's while their spreads are within
+  1.5 times of each other, the explanation is that HepG2's DepMap residual
+  does not match how the screened HepG2 cells respond.
+
+Both, or neither, can happen; each is reported. RPE1 is also shown for each
+single clone, since averaging five clones shrinks noise in the residual.
