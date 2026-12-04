@@ -81,15 +81,23 @@ Details in `docs/baselines.md`.
    are added to the four-line run as a sensitivity version (Amendment 3 in
    `docs/predictions-p53.md`).
 
-### B. The four-line run
+### B. The four-line run (done)
 
-5. Measure the line-specific share for all 6 pairs of lines.
-6. Fit M1b and M3 for all 12 directions.
-7. Score the predictions in `docs/predictions-p53.md` and report every
-   outcome, including failures.
+5. ~~Measure the line-specific share for all 6 pairs.~~ 16-31% of the
+   signal; K562-RPE1 is the most different pair.
+6. ~~Fit M1b and M3 for all 12 directions.~~ In 4 versions, 5 seeds each.
+7. ~~Score the predictions.~~ p53 targets track essentiality only where p53
+   works (3 and 3b supported, robust). But p53 does not explain the one-way
+   DepMap knob: it helps into RPE1 from every source and barely into HepG2
+   (1b on the noise side; 1 supported only through the RPE1 pairs, and
+   fragile). Same p53 status does not make the best source (2 refuted).
+   All in `docs/four-line-results.md`.
 
 ### C. Open questions (after B)
 
+- **Is the one-way knob about how many screens DepMap averages?** Into RPE1,
+  rebuild the knob from one RPE1-ss clone instead of five and see whether
+  the gain falls to HepG2's level. Exploratory.
 - **p53 or lineage?** In our four lines they coincide. A knockdown screen in a
   blood line with working p53 (MOLM-13) or a non-blood line without it
   (MDA-MB-231) would separate them. None found yet.
@@ -111,6 +119,7 @@ Details in `docs/baselines.md`.
 - No independent replicate experiments, so noise floors are probably too low.
 - RPE1 is not in DepMap; five RPE1-ss clones stand in for it.
 - p53 status and lineage coincide in these four lines.
-- The K562/RPE1 test perturbations have been looked at many times; HepG2 and
-  Jurkat are the clean test.
+- The K562/RPE1 test perturbations have been looked at many times. HepG2 and
+  Jurkat were the clean test, and have now been used for it once; anything
+  further on them is exploratory.
 - HepG2 has few cells per perturbation, so it is the noisiest line.

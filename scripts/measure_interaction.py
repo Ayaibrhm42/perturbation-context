@@ -17,7 +17,11 @@ particular, v is an underestimate where controls are better powered than the
 perturbations, which makes the interaction share an upper bound.
 
 Usage:
-    python scripts/measure_interaction.py <screen_a.h5ad> <screen_b.h5ad>
+    python scripts/measure_interaction.py [--clean] <screen_a.h5ad> <screen_b.h5ad>
+
+--clean applies the cleaning rules of docs/predictions-p53.md (Amendment 1)
+to both screens first: knockdowns that left half or more of their target are
+dropped.
 """
 
 import sys
@@ -25,6 +29,7 @@ import sys
 import numpy as np
 
 from pertctx.deltas import align, load_pseudobulk
+from pertctx.qc import clean
 
 
 def report(label, half_sum, half_diff, d_a, d_b, v):
@@ -53,9 +58,12 @@ def report(label, half_sum, half_diff, d_a, d_b, v):
     print(f"    corr(d_A, d_B)         : {cc:.3f}")
 
 
-def main(path_a, path_b):
+def main(path_a, path_b, cleaned=False):
     a = load_pseudobulk(path_a)
     b = load_pseudobulk(path_b)
+    if cleaned:
+        a, b = clean(a), clean(b)
+        print("=== cleaning rules applied (Amendment 1)")
     al = align(a, b)
 
     half_sum = (al.delta_a + al.delta_b) / 2.0
@@ -120,7 +128,10 @@ def main(path_a, path_b):
 
 
 if __name__ == "__main__":
-    if len(sys.argv) != 3:
+    args = sys.argv[1:]
+    cleaned = "--clean" in args
+    args = [a for a in args if a != "--clean"]
+    if len(args) != 2:
         print(__doc__)
         sys.exit(1)
-    sys.exit(main(sys.argv[1], sys.argv[2]))
+    sys.exit(main(args[0], args[1], cleaned))

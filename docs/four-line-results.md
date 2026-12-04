@@ -1,0 +1,186 @@
+# Four-line results: K562, RPE1, HepG2, Jurkat
+
+Run 4 December 2026, after the predictions in `docs/predictions-p53.md` and
+its three amendments were committed. This is the first time any HepG2 or
+Jurkat response was analysed. Every outcome is reported, including the
+failures.
+
+Reproduce with:
+
+```bash
+python scripts/run_four_lines.py        # models, 12 directions x 4 versions x 5 seeds
+python scripts/run_programs.py          # Predictions 3 and 3b
+python scripts/score_predictions.py     # applies the written rules
+```
+
+Results go to `results/four_lines/` (`scores.csv`, `programs.csv`,
+`verdicts.txt`). The interaction measurement is
+`python scripts/measure_interaction.py --clean <a> <b>` for each pair.
+
+## Summary
+
+| prediction | what it tested | result | holds in every version? |
+|---|---|---|---|
+| 1 | line-specific DepMap knob helps more into p53-working lines | supported | no: fails in the 25-cell version |
+| 1-gap | same, scaled by the room each line had | supported | no: fails in the 25-cell version |
+| 1b | knob helps into HepG2 (p53 working, one DepMap screen) | **no**: noise side | yes |
+| 2 | lines with the same p53 status transfer best to each other | **refuted** | yes |
+| 3 | p53 targets rise with essentiality only where p53 works | supported | yes |
+| 3b | ... more than five other stress and division programs | supported | yes |
+
+Read with the rules written in advance ("How the results will be read"):
+
+- **3 and 3b supported:** p53 is a specific part of how these lines respond
+  to losing an essential gene. In RPE1 and HepG2, p53 target genes go up in
+  proportion to how essential the lost gene is; in K562 and Jurkat they do
+  not.
+- **1b on the noise side:** p53 does **not** explain why the DepMap knob
+  helps in only one direction. The knob helps into RPE1 from every source
+  (+2.5 to +3.7 points) and barely into HepG2 (+0.05 to +0.8), although both
+  have working p53. Prediction 1 passes only because two of its five
+  "p53-working" pairs go into RPE1. The simpler explanation, as written in
+  advance, is single-screen noise: RPE1's DepMap score is the average of
+  five screens, HepG2's, K562's and Jurkat's are one each.
+- **2 refuted:** which line is the best source is not decided by p53 status.
+  K562 is the best source for HepG2 and, in the main version, for RPE1.
+
+So the two questions come apart. p53 shapes the biology, but it is not why
+the essentiality knob works one way.
+
+## Prediction 1, 1-gap and 1b
+
+L = (M3 line-specific) − (M3 all-line), in % error removed vs predicting no
+change, on the quarter of test perturbations whose essentiality differs most
+between the two lines; mean of seeds 0-4. G divides L by the room between
+M1b and the perfect-knob ceiling. Main version:
+
+| direction | L | G | M1b | M3 line | M3 all-line | perfect knob |
+|---|---|---|---|---|---|---|
+| **into p53-working** | | | | | | |
+| K562 -> HepG2 | +0.05 | +0.002 | 23.9 | 27.7 | 27.6 | 44.5 |
+| Jurkat -> HepG2 | +0.80 | +0.035 | 15.2 | 17.9 | 17.0 | 38.1 |
+| RPE1 -> HepG2 | +0.29 | +0.013 | 20.4 | 22.7 | 22.5 | 42.7 |
+| Jurkat -> RPE1 | +3.23 | +0.119 | 29.7 | 37.5 | 34.2 | 56.8 |
+| HepG2 -> RPE1 | +2.49 | +0.117 | 30.4 | 37.1 | 34.6 | 51.6 |
+| **into p53-absent** | | | | | | |
+| HepG2 -> K562 | -0.47 | -0.019 | 20.3 | 20.9 | 21.4 | 45.6 |
+| Jurkat -> K562 | +0.25 | +0.012 | 23.7 | 23.9 | 23.6 | 44.8 |
+| K562 -> Jurkat | -1.03 | -0.027 | 27.1 | 27.7 | 28.7 | 64.9 |
+| RPE1 -> Jurkat | -0.10 | -0.002 | 20.3 | 19.8 | 19.9 | 60.4 |
+| HepG2 -> Jurkat | -0.06 | -0.001 | 17.2 | 17.8 | 17.8 | 63.0 |
+| **K562 <-> RPE1 (not counted)** | | | | | | |
+| K562 -> RPE1 | +3.74 | +0.156 | 30.9 | 39.6 | 35.8 | 54.8 |
+| RPE1 -> K562 | +0.46 | +0.018 | 16.1 | 17.8 | 17.3 | 41.4 |
+
+- **Prediction 1:** mean L +1.37 into p53-working vs −0.28 into p53-absent,
+  L > 0 in 5 of 5: supported. Same verdict without the knockdown rule
+  (+1.09 vs +0.01, 4 of 5) and with grouped splits (+1.08 vs −0.39, 4 of 5).
+  With at least 25 cells, L > 0 in only 3 of 5 (both failures go into HepG2):
+  not supported. **Fragile.**
+- **1-gap:** mean G +0.057 vs −0.008, 5 of 5: supported, with the same
+  pattern across versions as Prediction 1. **Fragile.**
+- **1b:** mean L into HepG2 +0.38 points (threshold +1), mean G +0.017
+  (threshold 0.05). Below both thresholds in all four versions, between
+  −0.13 and +0.38 points.
+
+The "M3 all-line" column matters too. The knob set from essentiality across
+all DepMap lines beats M1b in 10 of 12 directions, by 1.8-4.9 points into
+RPE1 and HepG2 but at most 1.6 into K562 and Jurkat (and slightly worse
+than M1b for Jurkat -> K562 and RPE1 -> Jurkat). So knowing how essential a
+gene is in general helps most into the p53-working lines; knowing how
+essential it is in the target line itself adds to that only into RPE1.
+
+## Prediction 2
+
+M1b, % error removed vs zero on all test perturbations, mean of seeds 0-4,
+main version:
+
+| into | best source | then | then | predicted best |
+|---|---|---|---|---|
+| Jurkat | K562 29.3 | RPE1 23.0 | HepG2 20.0 | K562 (yes) |
+| K562 | Jurkat 22.7 | HepG2 18.6 | RPE1 17.4 | Jurkat (yes) |
+| HepG2 | K562 22.9 | RPE1 19.3 | Jurkat 15.1 | RPE1 (**no**) |
+| RPE1 | K562 33.3 | HepG2 31.0 | Jurkat 30.0 | HepG2 (**no**) |
+
+Refuted in all four versions (into RPE1, HepG2 is the best source in the
+25-cell and grouped versions, but HepG2 never prefers RPE1). The two blood
+lines are each other's best source; the two p53-working lines are not.
+K562, the best-measured screen (median 118 cells per perturbation), is the
+best or second-best source for each of the other three lines, so measurement quality of the
+source seems to matter more here than p53 status.
+
+## Predictions 3 and 3b
+
+S = median(ρ for random gene sets) − ρ for the program, where ρ is the
+Spearman correlation across perturbations between the program score and the
+line's own DepMap score for the knocked-down gene. S > 0 means the
+program's genes rise with essentiality more than genes in general. Main
+version; the other two versions differ by at most 0.04.
+
+| set | RPE1 | HepG2 | K562 | Jurkat | D (working − absent) |
+|---|---|---|---|---|---|
+| **p53 pathway** | **+0.449** | **+0.293** | +0.091 | +0.000 | **+0.326** |
+| E2F targets | −0.483 | −0.292 | −0.132 | −0.030 | −0.307 |
+| G2M checkpoint | −0.467 | −0.255 | −0.117 | −0.008 | −0.299 |
+| unfolded protein response | −0.118 | −0.043 | −0.062 | −0.009 | −0.045 |
+| mTORC1 signalling | −0.167 | −0.150 | −0.148 | −0.048 | −0.061 |
+| oxidative phosphorylation | +0.109 | +0.008 | −0.056 | −0.036 | +0.105 |
+
+p53 genes expressed and used: RPE1 66, HepG2 98, K562 55, Jurkat 50.
+Perturbations: 1,861-2,215 per line.
+
+- **Prediction 3:** min(RPE1, HepG2) +0.293 > max(K562, Jurkat) +0.091:
+  supported, in all three versions.
+- **3b:** D for p53 (+0.326) is above zero and above every other set (next
+  highest +0.105): supported, in all three versions.
+- **Sanity check:** E2F and G2M have the same sign in all four lines, as
+  expected.
+
+**A caveat on 3b.** The rule compared signed values, and p53 passes it. But
+the division programs (E2F, G2M) separate the lines by nearly as much in the
+opposite direction (D about −0.30): in p53-working lines, division genes fall
+with essentiality much more than elsewhere. That fits p53 too, since p53
+stops division through p21, which switches off E2F and G2M genes. But it
+also fits a less specific reading: RPE1 and HepG2 simply respond to
+essential-gene loss with a stronger, more coordinated program in general.
+These data cannot separate the two, and p53 status still coincides with
+lineage in these four lines.
+
+Two choices the pre-registration left open were fixed in
+`scripts/run_programs.py` before it was run: a gene targeted by several
+guide pairs is represented by the pair with the most cells, and random sets
+are drawn from the line's expressed genes. MDM4 and CDKN1A are not
+perturbed in any of the four screens, so 3b's longer exclusion list changes
+nothing.
+
+## How much of the response is specific to the line (all 6 pairs)
+
+Not a prediction; measured with the cleaning rules applied. Shares of the
+variance on expressed genes, for perturbations with at least 100 cells in
+both lines, the subset where noise is smallest. "Line-specific share of
+signal" leaves noise out: interaction / (conserved + interaction).
+
+| pair | perturbations | conserved | line-specific | noise | line-specific share of signal |
+|---|---|---|---|---|---|
+| K562-RPE1 | 406 | 50.6% | 22.3% | 27.1% | 31% |
+| RPE1-Jurkat | 477 | 49.9% | 16.9% | 33.1% | 25% |
+| HepG2-Jurkat | 157 | 48.6% | 13.2% | 38.1% | 21% |
+| K562-Jurkat | 465 | 56.6% | 12.0% | 31.5% | 17% |
+| RPE1-HepG2 | 133 | 59.8% | 12.6% | 27.6% | 17% |
+| K562-HepG2 | 122 | 56.1% | 10.4% | 33.4% | 16% |
+
+K562 and RPE1, the pair everything so far was built on, turn out to be the
+most different pair of the six. HepG2 pairs rest on only 122-157
+well-measured perturbations, since HepG2 has few cells per perturbation; the
+noise caveat in `docs/interaction-measurement.md` (no independent replicates,
+so noise is probably underestimated) applies to all rows.
+
+## What this suggests next (not pre-registered)
+
+- **Test the noise explanation directly.** Into RPE1, rebuild the knob from a
+  single RPE1-ss clone instead of the average of five. If the gain into RPE1
+  shrinks toward what HepG2 gets, the one-way result is about how many
+  screens the DepMap score averages, not about the cell line.
+- **p53 or lineage** for Predictions 3 and 3b still needs a line where the
+  two disagree (`docs/project-map.md`, part C).
+- These follow-ups are exploratory and will be labelled as such.
