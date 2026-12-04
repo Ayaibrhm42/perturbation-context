@@ -15,6 +15,7 @@ import sys
 from pathlib import Path
 
 import numpy as np
+import pandas as pd
 from scipy.stats import rankdata
 
 sys.path.insert(0, str(Path(__file__).parent))
@@ -70,6 +71,7 @@ def main():
         )
 
     shared = set.intersection(*(set(d) for d in per_line.values()))
+    out = []
     for label, genes in (("own screen", None), (f"{len(shared)} genes in all four", shared)):
         print(f"\n=== {label}")
         dist = {}
@@ -83,10 +85,14 @@ def main():
             lo, hi = np.percentile(dist[line], [2.5, 97.5])
             rho = spearman(size, resid)
             print(f"  {line:7s} n={len(keys):5d}  rho {rho:+.3f}  95% [{lo:+.3f}, {hi:+.3f}]")
+            out.append(
+                {"genes": label, "line": line, "n": len(keys), "rho": rho, "lo": lo, "hi": hi}
+            )
         for other in ("HepG2", "K562", "Jurkat"):
             diff = dist["RPE1"] - dist[other]
             lo, hi = np.percentile(diff, [2.5, 97.5])
             print(f"  RPE1 - {other:6s} {np.mean(diff):+.3f}  95% [{lo:+.3f}, {hi:+.3f}]")
+    pd.DataFrame(out).to_csv(Path("results/four_lines") / "profile_uncertainty.csv", index=False)
     return 0
 
 

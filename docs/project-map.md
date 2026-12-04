@@ -119,13 +119,13 @@ Details in `docs/baselines.md`.
 - **Predicting a line never screened** (leave one line out), using DepMap and
   baseline expression only.
 
-### D. Write-up
+### D. Write-up (done)
 
-- Refresh `README.md`: it still says agreement is 0.24-0.32 and that no
-  model has been trained.
-- Position against the 2026 papers that overlap (reliability, calibration,
-  four-line zero-shot transfer), citing them.
-- Figures, and a short final report.
+- ~~Refresh `README.md`.~~ Done.
+- ~~Position against the 2026 papers.~~ In `docs/report.md`, citing only
+  sources checked against Europe PMC or arXiv.
+- ~~Figures and a short final report.~~ `docs/report.md`, figures in
+  `docs/figures/` from `scripts/make_figures.py`.
 
 ## Caveats that apply throughout
 

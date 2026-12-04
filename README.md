@@ -2,38 +2,43 @@
 
 [![tests](https://github.com/Ayaibrhm42/perturbation-context/actions/workflows/tests.yml/badge.svg)](https://github.com/Ayaibrhm42/perturbation-context/actions/workflows/tests.yml)
 
-How much of a cell's response to a genetic perturbation is specific to *that*
-cell type — and can we trust the yardstick we measure predictions against?
+How differently do cell lines respond to the same CRISPRi knockdown, what
+explains the difference, and can one line predict another? Public data,
+simple readable models, and every number traceable to its source.
 
-> **Status:** early development. The provenance tooling works and two
-> measurements are in; no model has been trained yet.
+**Read first:** [docs/report.md](docs/report.md) (findings, figures,
+limitations) and [docs/project-map.md](docs/project-map.md) (what was done,
+in order).
 
-## The question
+## Findings
 
-Knock a gene down in two different cell lines and the transcriptional response
-is partly shared and partly specific to the line. The specific part — the
-cell-line x perturbation interaction — is the component current models are
-reported to miss, and it is the part that matters, because the point of a
-predictive model is to work in contexts nobody has measured.
+- **16-31% of the response is specific to the line**, across six pairs of
+  four CRISPRi lines (K562, RPE1, HepG2, Jurkat), above a noise floor
+  measured from control profiles.
+- **Simple transfer models get about half of a line's real response**: a
+  per-gene scale and offset about 43%, plus a DepMap essentiality knob about
+  47%, beating the baseline in all 12 directions. The other half, where the
+  line-specific part lives, is not reached.
+- **A pre-registered p53 explanation was partly confirmed, partly refuted.**
+  p53 targets rise with essentiality only where p53 works (expected
+  biology, recovered from unseen data), but p53 does not explain why the
+  essentiality knob helps only into RPE1.
+- **The likely reason (exploratory): only RPE1's own DepMap profile matches
+  how its Perturb-seq cells respond** (Spearman −0.26 against −0.04 to +0.01).
+  Line-specific DepMap scores should be checked against the screened cells
+  before use; the check needs no model.
 
-Two things need establishing before any model is worth training:
+## How the work was done
 
-1. **Is the interaction large enough to be worth predicting?**
-   Measured: roughly a quarter of the response, and it survives a noise floor
-   estimated from control profiles rather than assumed. The two cell lines'
-   responses to the *same* perturbation correlate only 0.24-0.32.
-   See [docs/interaction-measurement.md](docs/interaction-measurement.md).
-
-2. **Can the data support an honest measurement at all?**
-   A reproducibility ceiling is only meaningful between genuinely independent
-   replicates. Replogle 2022 — the field's most-reused perturbation resource —
-   records no unit of biological replication in any of its three screens, and
-   the GEARS-processed Norman file that many pipelines train on is down to five
-   metadata columns. See
-   [docs/replicate-structure.md](docs/replicate-structure.md).
-
-The second finding is why the first number should be read as an upper bound,
-and why dataset auditing is part of the work rather than preparation for it.
+- Predictions and pass/fail rules committed before the held-out lines were
+  analysed ([docs/predictions-p53.md](docs/predictions-p53.md)); every
+  outcome reported, including refutations
+  ([docs/four-line-results.md](docs/four-line-results.md)).
+- Leakage from related perturbations measured with protein-complex-grouped
+  splits (about 2 points); overfitting checked; noise floors measured, not
+  assumed.
+- Replogle 2022 records no independent biological replicates, so every noise
+  floor is probably too low ([docs/replicate-structure.md](docs/replicate-structure.md)).
 
 ## Data
 
@@ -42,27 +47,28 @@ Every file is fetched from its original source by
 and MD5 against [configs/data_sources.yaml](configs/data_sources.yaml) before
 the file is kept. No data is committed, and no value in that manifest is typed
 by hand — [scripts/make_data_sources.py](scripts/make_data_sources.py)
-regenerates it from the figshare, Dataverse and GENCODE APIs.
+regenerates it from each source's API (figshare, Zenodo, EBI FTP and others).
 
 | Dataset | Perturbation | Cell line(s) |
 |---|---|---|
 | Replogle et al. 2022 | CRISPRi, essential genes | K562, RPE1 |
 | Norman et al. 2019 | CRISPRa, single and paired | K562 |
-| Nadig et al. 2025 | CRISPRi, essential genes | HepG2, Jurkat |
+| Nadig et al. 2025 (via scPerturb) | CRISPRi, essential genes | HepG2, Jurkat |
 
-Reference: GENCODE v44 for gene identifiers, DepMap 24Q4 for essentiality.
+Also: DepMap 24Q4 for essentiality, MSigDB Hallmark gene sets, the EMBL-EBI
+Complex Portal for protein complexes, GENCODE v44 for gene identifiers.
+Norman 2019 was audited but not modelled.
 
-## Tools
+## Main scripts
 
-- [`scripts/measure_interaction.py`](scripts/measure_interaction.py) —
-  decomposes the response into conserved and cell-line-specific components,
-  subtracting a noise floor measured from control observations.
-- [`scripts/audit_replicate_structure.py`](scripts/audit_replicate_structure.py)
-  — reports whether a dataset records a replicate unit that could support an
-  honest evaluation ceiling.
-- [`src/pertctx/remote.py`](src/pertctx/remote.py) — reads a remote `.h5ad`'s
-  metadata over HTTP range requests, so auditing a 65 GB dataset costs a few
-  megabytes instead of a download.
+| script | what it does |
+|---|---|
+| [`run_four_lines.py`](scripts/run_four_lines.py) | fits M1b and M3 in 12 directions, 4 versions, 5 seeds |
+| [`run_programs.py`](scripts/run_programs.py), [`score_predictions.py`](scripts/score_predictions.py) | pre-registered p53 tests, scored by the written rules |
+| [`measure_interaction.py`](scripts/measure_interaction.py) | shared vs line-specific share, with a measured noise floor |
+| [`measure_capture.py`](scripts/measure_capture.py) | share of each line's real response a model gets right |
+| [`check_*.py`](scripts/) | leakage, overfitting and the follow-up checks |
+| [`make_figures.py`](scripts/make_figures.py) | figures in `docs/figures/`, from the result tables |
 
 ## Evaluation principles
 
