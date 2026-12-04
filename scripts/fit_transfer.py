@@ -19,6 +19,7 @@ import numpy as np
 from pertctx.deltas import align, load_pseudobulk
 from pertctx.metrics import HEADER, format_row
 from pertctx.transfer import (
+    FeatureAffine,
     FeatureScale,
     GlobalScale,
     PerGeneAffine,
@@ -73,15 +74,18 @@ def run_direction(src_name, tgt_name, d_src, d_tgt, mask, phi, rng):
     shrink_scale = choose(PerGeneScale, "shrink", SHRINKS, fit, val)
     shrink_affine = choose(PerGeneAffine, "shrink", SHRINKS, fit, val)
     ridge = choose(FeatureScale, "ridge", RIDGES, fit, val)
+    ridge_affine = choose(FeatureAffine, "ridge", RIDGES, fit, val)
     print(
         f"    chosen on validation: PerGeneScale shrink={shrink_scale}, "
-        f"PerGeneAffine shrink={shrink_affine}, FeatureScale ridge={ridge}"
+        f"PerGeneAffine shrink={shrink_affine}, FeatureScale ridge={ridge}, "
+        f"FeatureAffine ridge={ridge_affine}"
     )
 
     global_model = GlobalScale().fit(**fit)
     per_gene = PerGeneScale(shrink=shrink_scale).fit(**fit)
     affine = PerGeneAffine(shrink=shrink_affine).fit(**fit)
     feature = FeatureScale(ridge=ridge).fit(**fit)
+    feature_affine = FeatureAffine(ridge=ridge_affine).fit(**fit)
 
     src_mean = np.nanmean(masked(fit["d_src"], fit["mask"]), axis=0)
     tgt_mean = np.nanmean(masked(fit["d_tgt"], fit["mask"]), axis=0)
@@ -95,6 +99,7 @@ def run_direction(src_name, tgt_name, d_src, d_tgt, mask, phi, rng):
         ("M1 per-gene scale", per_gene.predict(test["d_src"])),
         ("M1b per-gene affine", affine.predict(test["d_src"])),
         ("M2 scale from expression", feature.predict(test["d_src"])),
+        ("M2b scale+offset from expr", feature_affine.predict(test["d_src"])),
     ]
 
     print()
@@ -112,6 +117,19 @@ def run_direction(src_name, tgt_name, d_src, d_tgt, mask, phi, rng):
         f"    M2 scale spread       : median {np.median(feature.scales):.3f}, "
         f"10th {np.percentile(feature.scales, 10):.3f}, "
         f"90th {np.percentile(feature.scales, 90):.3f}"
+    )
+    k = phi.shape[1]
+    print(
+        f"    M2b offset spread     : median {np.median(feature_affine.offsets):+.3f}, "
+        f"10th {np.percentile(feature_affine.offsets, 10):+.3f}, "
+        f"90th {np.percentile(feature_affine.offsets, 90):+.3f}"
+    )
+    print(
+        f"    M2b offset weights    : "
+        f"intercept {feature_affine.weights_[k]:+.3f}, "
+        f"tgt_expr {feature_affine.weights_[k + 1]:+.3f}, "
+        f"src_expr {feature_affine.weights_[k + 2]:+.3f}, "
+        f"-divergence {feature_affine.weights_[k + 3]:+.3f}"
     )
     print(
         f"    M2 feature weights    : "

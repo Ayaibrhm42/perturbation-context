@@ -9,6 +9,7 @@ from pathlib import Path
 import pytest
 import requests
 
+import pertctx.data.download as dl
 from pertctx.data.download import (
     SOURCES_FILE,
     ChecksumError,
@@ -177,3 +178,140 @@ def test_manifest_missing_field_is_rejected(tmp_path):
 def test_raw_path_layout():
     src = make_source("https://example.org/f")
     assert src.path(Path("/d")) == Path("/d/raw/test/file.bin")
+
+
+class DroppingRangeHandler(http.server.BaseHTTPRequestHandler):
+    """Serves PAYLOAD with Range support, optionally cutting the body short.
+
+    `cut_after` makes the handler declare the full length but send fewer bytes
+    and close, which is what a flaky CDN does and what the resume path has to
+    survive. `ranges` records the Range header of every request so a test can
+    assert the second attempt asked only for the remainder.
+    """
+
+    cut_after = None  # bytes to send before dropping; None sends everything
+    honour_range = True
+    ranges: list = []
+
+    def log_message(self, *args):
+        pass
+
+    def do_GET(self):
+        rng = self.headers.get("Range")
+        type(self).ranges.append(rng)
+        start = 0
+        if rng and self.honour_range:
+            start = int(rng.split("=")[1].split("-")[0])
+        body = PAYLOAD[start:]
+        self.send_response(206 if start else 200)
+        self.send_header("Content-Length", str(len(body)))
+        if start:
+            self.send_header("Content-Range", f"bytes {start}-{len(PAYLOAD) - 1}/{len(PAYLOAD)}")
+        self.end_headers()
+        cut = self.cut_after
+        self.wfile.write(body if cut is None else body[:cut])
+        if cut is not None:
+            self.close_connection = True
+
+
+@pytest.fixture
+def dropping_server():
+    """A server that honours Range and can truncate its reply."""
+    DroppingRangeHandler.cut_after = None
+    DroppingRangeHandler.honour_range = True
+    DroppingRangeHandler.ranges = []
+    httpd = http.server.ThreadingHTTPServer(("127.0.0.1", 0), DroppingRangeHandler)
+    thread = threading.Thread(target=httpd.serve_forever, daemon=True)
+    thread.start()
+    yield f"http://127.0.0.1:{httpd.server_address[1]}", DroppingRangeHandler
+    httpd.shutdown()
+
+
+@pytest.fixture
+def small_chunks(monkeypatch):
+    """Chunks smaller than the payload, so a dropped reply leaves bytes behind."""
+    monkeypatch.setattr(dl, "CHUNK_BYTES", 4096)
+
+
+def test_resume_asks_only_for_the_missing_bytes(dropping_server, tmp_path, small_chunks):
+    url, handler = dropping_server
+    handler.cut_after = 40_000  # drop a fifth of the way in
+    src = make_source(f"{url}/file.bin")
+
+    # First attempt drops; the retry resumes and completes.
+    def stop_cutting(*_):
+        handler.cut_after = None
+
+    original = dl._fetch
+
+    def fetch_then_heal(*args, **kwargs):
+        try:
+            return original(*args, **kwargs)
+        finally:
+            stop_cutting()
+
+    import unittest.mock
+
+    with unittest.mock.patch.object(dl, "_fetch", fetch_then_heal):
+        path = download(src, tmp_path / "data", retry_wait=0, progress=False)
+
+    # The file being byte-identical is itself the proof the offset was right:
+    # a wrong resume point would duplicate or skip bytes. The offset is not
+    # exactly where the server cut, because only whole chunks reach disk.
+    assert path.read_bytes() == PAYLOAD
+    assert handler.ranges[0] is None
+    offset = int(handler.ranges[1].removeprefix("bytes=").rstrip("-"))
+    assert 0 < offset <= 40_000
+
+
+def test_partial_file_survives_a_dropped_connection(dropping_server, tmp_path, small_chunks):
+    url, handler = dropping_server
+    handler.cut_after = 40_000
+    src = make_source(f"{url}/file.bin")
+    # A dropped body arrives as ChunkedEncodingError, which is a
+    # RequestException but not a ConnectionError.
+    with pytest.raises(requests.RequestException):
+        download(src, tmp_path / "data", retries=2, retry_wait=0, progress=False)
+    part = src.path(tmp_path / "data").with_suffix(".bin.part")
+    assert part.exists() and part.stat().st_size > 0
+
+
+def test_server_that_ignores_range_still_produces_a_correct_file(
+    dropping_server, tmp_path, small_chunks
+):
+    """A 200 reply to a Range request means the partial bytes must be dropped,
+    not appended to, or the file would be longer than the published size."""
+    url, handler = dropping_server
+    data_dir = tmp_path / "data"
+    part = make_source(f"{url}/file.bin").path(data_dir).with_suffix(".bin.part")
+    part.parent.mkdir(parents=True, exist_ok=True)
+    part.write_bytes(PAYLOAD[:40_000])
+
+    handler.honour_range = False
+    path = download(make_source(f"{url}/file.bin"), data_dir, retry_wait=0, progress=False)
+    assert path.read_bytes() == PAYLOAD
+
+
+def test_corrupt_partial_is_discarded_rather_than_resumed(dropping_server, tmp_path, small_chunks):
+    url, handler = dropping_server
+    data_dir = tmp_path / "data"
+    src = make_source(f"{url}/file.bin")
+    part = src.path(data_dir).with_suffix(".bin.part")
+    part.parent.mkdir(parents=True, exist_ok=True)
+    part.write_bytes(b"\x00" * 40_000)  # right length, wrong bytes
+
+    with pytest.raises(ChecksumError):
+        download(src, data_dir, retry_wait=0, progress=False)
+    assert not part.exists()
+
+
+def test_oversized_partial_is_restarted(dropping_server, tmp_path):
+    url, _ = dropping_server
+    data_dir = tmp_path / "data"
+    src = make_source(f"{url}/file.bin")
+    part = src.path(data_dir).with_suffix(".bin.part")
+    part.parent.mkdir(parents=True, exist_ok=True)
+    part.write_bytes(PAYLOAD + b"extra junk")
+
+    path = download(src, data_dir, retry_wait=0, progress=False)
+    assert path.read_bytes() == PAYLOAD

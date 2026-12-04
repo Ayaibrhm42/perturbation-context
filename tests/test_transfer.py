@@ -10,6 +10,7 @@ import numpy as np
 import pytest
 
 from pertctx.transfer import (
+    FeatureAffine,
     FeatureScale,
     GlobalScale,
     PerGeneAffine,
@@ -136,3 +137,32 @@ def test_feature_scale_matches_global_when_only_the_intercept_is_needed():
     data = synthetic(np.full(N_GENE, 0.62))
     model = FeatureScale(ridge=1e-12).fit(phi=phi, **data)
     assert model.scales == pytest.approx(np.full(N_GENE, 0.62), abs=1e-6)
+
+
+def test_feature_affine_recovers_both_sets_of_weights():
+    """With scale and offset genuinely linear in the features, the 2K system
+    must return the weights the data was generated from."""
+    rng = np.random.default_rng(5)
+    phi = expression_features(rng.gamma(2, 1, N_GENE), rng.gamma(2, 1, N_GENE))
+    w_true = np.array([0.4, 0.2, -0.1, 0.05])
+    u_true = np.array([-0.3, 0.15, 0.08, -0.02])
+    data = synthetic(phi @ w_true, offsets=phi @ u_true)
+    model = FeatureAffine(ridge=1e-12).fit(phi=phi, **data)
+    k = phi.shape[1]
+    assert model.weights_[:k] == pytest.approx(w_true, abs=1e-6)
+    assert model.weights_[k:] == pytest.approx(u_true, abs=1e-6)
+    assert model.predict(data["d_src"]) == pytest.approx(data["d_tgt"])
+
+
+def test_feature_affine_fits_a_pure_offset_that_feature_scale_cannot():
+    """The gap this model exists to close: FeatureScale has no offset term."""
+    rng = np.random.default_rng(6)
+    phi = expression_features(rng.gamma(2, 1, N_GENE), rng.gamma(2, 1, N_GENE))
+    u_true = np.array([-0.4, 0.1, 0.0, 0.0])
+    data = synthetic(np.zeros(N_GENE), offsets=phi @ u_true)
+
+    affine = FeatureAffine(ridge=1e-12).fit(phi=phi, **data)
+    assert affine.predict(data["d_src"]) == pytest.approx(data["d_tgt"], abs=1e-6)
+
+    scale_only = FeatureScale(ridge=1e-12).fit(phi=phi, **data)
+    assert not np.allclose(scale_only.predict(data["d_src"]), data["d_tgt"])

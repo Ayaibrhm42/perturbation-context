@@ -74,6 +74,33 @@ out.append(f"""norman2019_gears:
   source: Harvard Dataverse file 6154020 (GEARS data release)
   citation: {NORMAN_CITATION}""")
 
+# Nadig's HepG2 and Jurkat CRISPRi screens, via scPerturb's harmonised release.
+# These are single-cell files, not pseudobulk like Replogle's -- scripts that
+# use them pseudobulk first. They are the third and fourth cell lines, which is
+# what lets "cell-line specific" be separated from "RPE1 is unusual".
+NADIG_CITATION = (
+    "Nadig, Replogle, Pogson et al. 2025, Nat Genet (doi:10.1038/s41588-025-02169-3); "
+    "harmonised by Peidli et al. 2024, Nat Methods (scPerturb)"
+)
+zen = json.loads(get("https://zenodo.org/api/records/13350497"))
+zen_files = {f["key"]: f for f in zen["files"]}
+for fname, key, line in [
+    ("NadigOConner2024_hepg2.h5ad", "nadig2025_hepg2_singlecell", "HepG2"),
+    ("NadigOConner2024_jurkat.h5ad", "nadig2025_jurkat_singlecell", "Jurkat"),
+]:
+    f = zen_files[fname]
+    algo, _, digest = f["checksum"].partition(":")
+    if algo != "md5":
+        raise SystemExit(f"zenodo gave a {algo} checksum for {fname}, expected md5")
+    out.append(f"""{key}:
+  # {line} CRISPRi, single-cell counts (scPerturb harmonised)
+  url: https://zenodo.org/records/13350497/files/{fname}?download=1
+  filename: nadig2025/{fname}
+  size_bytes: {f["size"]}
+  md5: "{digest}"
+  source: Zenodo record 13350497 (doi:{zen["doi"]}), {zen["metadata"]["license"]["id"]}
+  citation: {NADIG_CITATION}""")
+
 base = "https://ftp.ebi.ac.uk/pub/databases/gencode/Gencode_human/release_44/"
 name = "gencode.v44.basic.annotation.gtf.gz"
 md5 = [ln.split()[0] for ln in get(base + "MD5SUMS").splitlines() if ln.endswith(name)][0]

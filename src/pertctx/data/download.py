@@ -32,6 +32,14 @@ class ChecksumError(RuntimeError):
     """A file's size or MD5 does not match the published value."""
 
 
+class IncompleteDownload(requests.ConnectionError):
+    """The connection ended before the whole file arrived.
+
+    A subclass of ConnectionError so the retry loop treats a short read the
+    same as a dropped connection: wait, then resume from what is on disk.
+    """
+
+
 @dataclass(frozen=True)
 class DataSource:
     name: str
@@ -106,13 +114,18 @@ def download(
     force: bool = False,
     session: requests.Session | None = None,
     progress: bool = True,
-    retries: int = 4,
+    retries: int = 10,
     retry_wait: float = 15.0,
+    max_wait: float = 60.0,
 ) -> Path:
     """Download one file and verify it. Skips the download if a verified copy exists.
 
-    Connection failures and timeouts are retried (waiting retry_wait, 2x, 3x ...).
-    Checksum mismatches and HTTP errors such as 404 are not retried.
+    Connection failures, timeouts and short reads are retried, waiting
+    retry_wait, 2x, 3x ... up to max_wait. Each retry resumes from the bytes
+    already on disk, so a large file survives a server that drops the
+    connection repeatedly -- Zenodo does this, and without resume a 1 GB file
+    may never arrive. Checksum mismatches and HTTP errors such as 404 are not
+    retried.
     """
     dest = src.path(data_dir)
     if dest.exists() and not force:
@@ -140,23 +153,61 @@ def download(
         ) as err:
             if attempt == retries:
                 raise
-            wait = retry_wait * attempt
-            print(f"{src.name}: connection failed ({type(err).__name__}), retry in {wait:.0f}s")
+            wait = min(retry_wait * attempt, max_wait)
+            print(
+                f"{src.name}: {type(err).__name__} on attempt {attempt}/{retries}, "
+                f"resuming in {wait:.0f}s"
+            )
             time.sleep(wait)
     raise AssertionError("unreachable")
 
 
 def _fetch(src: DataSource, dest: Path, http: requests.Session, progress: bool) -> Path:
-    """One download attempt: stream to .part, verify, then rename into place."""
+    """One download attempt, resuming a partial .part file if one is present.
+
+    The .part file survives a dropped connection on purpose, so the next
+    attempt asks for the remaining bytes with a Range header instead of
+    starting again. Some servers honour ranges without advertising it on a
+    HEAD request, so the range is requested and the reply's status decides:
+    206 means resume, 200 means the server sent the whole file and the partial
+    bytes are discarded.
+
+    The MD5 is computed by reading the finished file rather than incrementally,
+    because bytes written by an earlier attempt were never hashed.
+    """
     part = dest.with_name(dest.name + ".part")  # renamed to dest only after verification
-    h = hashlib.md5(usedforsecurity=False)
+    have = part.stat().st_size if part.exists() else 0
+    if have >= src.size_bytes:
+        have = 0  # overshot or stale; the published size is the authority
+        part.unlink(missing_ok=True)
+
+    headers = {"User-Agent": USER_AGENT}
+    if have:
+        headers["Range"] = f"bytes={have}-"
+
     try:
-        with http.get(src.url, stream=True, timeout=60, headers={"User-Agent": USER_AGENT}) as r:
+        with http.get(src.url, stream=True, timeout=60, headers=headers) as r:
             r.raise_for_status()
+            resuming = r.status_code == 206
+            if not resuming:
+                have = 0
+            # The server's own Content-Length separates "the connection died"
+            # from "the file upstream is not the size the manifest claims".
+            # Only the first is worth retrying; the second would otherwise be
+            # retried with backoff until the attempts ran out.
+            promised = r.headers.get("Content-Length")
+            if promised is not None and have + int(promised) != src.size_bytes:
+                part.unlink(missing_ok=True)
+                raise ChecksumError(
+                    f"{src.name}: source size {have + int(promised):,} bytes, "
+                    f"expected {src.size_bytes:,}. Re-run "
+                    f"scripts/make_data_sources.py if the source was updated."
+                )
             with (
-                open(part, "wb") as fh,
+                open(part, "ab" if resuming else "wb") as fh,
                 tqdm(
                     total=src.size_bytes,
+                    initial=have,
                     unit="B",
                     unit_scale=True,
                     desc=src.name,
@@ -165,11 +216,18 @@ def _fetch(src: DataSource, dest: Path, http: requests.Session, progress: bool) 
             ):
                 for chunk in r.iter_content(CHUNK_BYTES):
                     fh.write(chunk)
-                    h.update(chunk)
                     bar.update(len(chunk))
-        _check(src, part.stat().st_size, h.hexdigest(), f"{src.name} (download)")
-    except BaseException:
-        part.unlink(missing_ok=True)
+    except requests.HTTPError:
+        part.unlink(missing_ok=True)  # 404 and friends will not improve on retry
+        raise
+
+    size = part.stat().st_size
+    if size < src.size_bytes:
+        raise IncompleteDownload(f"{src.name}: {size:,} of {src.size_bytes:,} bytes; will resume")
+    try:
+        _check(src, size, md5sum(part), f"{src.name} (download)")
+    except ChecksumError:
+        part.unlink(missing_ok=True)  # corrupt; resuming would preserve the damage
         raise
     part.replace(dest)
     return dest

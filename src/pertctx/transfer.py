@@ -165,3 +165,54 @@ class FeatureScale:
 
     def predict(self, d_src, **_):
         return self.scales * d_src
+
+
+@dataclass
+class FeatureAffine:
+    """Per-gene scale AND offset, both predicted from baseline expression.
+
+    The zero-shot counterpart of PerGeneAffine. PerGeneAffine earns most of
+    its advantage through the offset, while FeatureScale has no offset at all,
+    so this closes that gap using only information obtainable for a cell line
+    nobody has perturbed.
+
+    Fitting  d_tgt[p,g] ~ (w . phi[g]) * d_src[p,g] + (u . phi[g])  by least
+    squares over all (p, g) contracts to a 2K x 2K system, because the data
+    enters only through five per-gene sums:
+
+        [ phi' diag(Sxx) phi   phi' diag(Sx) phi ] [w]   [phi' Sxy]
+        [ phi' diag(Sx)  phi   phi' diag(n)  phi ] [u] = [phi' Sy ]
+
+    where n, Sx, Sy, Sxx and Sxy are the weighted count and the sums of x, y,
+    x squared and x*y over the training perturbations for that gene.
+    """
+
+    ridge: float = 1e-3
+    weights_: np.ndarray = None  # [w; u]: scale weights, then offset weights
+    scales: np.ndarray = None
+    offsets: np.ndarray = None
+
+    def fit(self, d_src, d_tgt, weights, phi=None, **_):
+        n = np.nansum(weights, axis=0)
+        sx = np.nansum(weights * d_src, axis=0)
+        sy = np.nansum(weights * d_tgt, axis=0)
+        sxx = np.nansum(weights * d_src * d_src, axis=0)
+        sxy = np.nansum(weights * d_src * d_tgt, axis=0)
+
+        def block(v):
+            return phi.T @ (v[:, None] * phi)
+
+        k = phi.shape[1]
+        a = np.empty((2 * k, 2 * k))
+        a[:k, :k], a[:k, k:] = block(sxx), block(sx)
+        a[k:, :k], a[k:, k:] = block(sx), block(n)
+        b = np.concatenate([phi.T @ sxy, phi.T @ sy])
+
+        a = a + self.ridge * np.trace(a) / a.shape[0] * np.eye(a.shape[0])
+        self.weights_ = np.linalg.solve(a, b)
+        self.scales = phi @ self.weights_[:k]
+        self.offsets = phi @ self.weights_[k:]
+        return self
+
+    def predict(self, d_src, **_):
+        return self.offsets + self.scales * d_src

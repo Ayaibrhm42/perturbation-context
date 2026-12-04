@@ -46,6 +46,24 @@ norman2019_gears:
   source: Harvard Dataverse file 6154020 (GEARS data release)
   citation: Norman et al. 2019, Science 365(6455):786-793; processed by Roohani et al. 2024, Nat Biotechnol (GEARS)
 
+nadig2025_hepg2_singlecell:
+  # HepG2 CRISPRi, single-cell counts (scPerturb harmonised)
+  url: https://zenodo.org/records/13350497/files/NadigOConner2024_hepg2.h5ad?download=1
+  filename: nadig2025/NadigOConner2024_hepg2.h5ad
+  size_bytes: 850590740
+  md5: "af2be47f7477cf32fa6e4bec1c6a4868"
+  source: Zenodo record 13350497 (doi:10.5281/zenodo.13350497), cc-by-4.0
+  citation: Nadig, Replogle, Pogson et al. 2025, Nat Genet (doi:10.1038/s41588-025-02169-3); harmonised by Peidli et al. 2024, Nat Methods (scPerturb)
+
+nadig2025_jurkat_singlecell:
+  # Jurkat CRISPRi, single-cell counts (scPerturb harmonised)
+  url: https://zenodo.org/records/13350497/files/NadigOConner2024_jurkat.h5ad?download=1
+  filename: nadig2025/NadigOConner2024_jurkat.h5ad
+  size_bytes: 1293665804
+  md5: "d8b05d00bfbd686d37ffdd4293bc6c8c"
+  source: Zenodo record 13350497 (doi:10.5281/zenodo.13350497), cc-by-4.0
+  citation: Nadig, Replogle, Pogson et al. 2025, Nat Genet (doi:10.1038/s41588-025-02169-3); harmonised by Peidli et al. 2024, Nat Methods (scPerturb)
+
 gencode_v44_basic_gtf:
   url: https://ftp.ebi.ac.uk/pub/databases/gencode/Gencode_human/release_44/gencode.v44.basic.annotation.gtf.gz
   filename: gencode/gencode.v44.basic.annotation.gtf.gz
