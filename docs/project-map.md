@@ -99,8 +99,12 @@ Details in `docs/baselines.md`.
   one clone keeps 66% of the gain into RPE1, still far above HepG2. Not the
   main reason (`docs/four-line-results.md`).
 - ~~Does HepG2's noisy Perturb-seq data hide the knob?~~ No: RPE1 made as
-  noisy as HepG2 keeps 79% of the gain. The one-way puzzle is still open;
-  next candidates are about the lines' DepMap profiles themselves.
+  noisy as HepG2 keeps 79% of the gain.
+- ~~Is RPE1's DepMap profile different?~~ Not more unusual, but it is the
+  only line whose own departure from average essentiality relates to how its
+  Perturb-seq cells respond (Spearman −0.26; others −0.04 to +0.01). This is
+  the best current explanation of the one-way result (exploratory). Open:
+  why the cancer lines' DepMap scores do not match their screened cells.
 - **p53 or lineage?** In our four lines they coincide. A knockdown screen in a
   blood line with working p53 (MOLM-13) or a non-blood line without it
   (MDA-MB-231) would separate them. None found yet.

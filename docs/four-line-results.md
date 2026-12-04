@@ -359,3 +359,59 @@ own screen (cleaning rules, one guide pair per gene as in
 
 Both, or neither, can happen; each is reported. RPE1 is also shown for each
 single clone, since averaging five clones shrinks noise in the residual.
+
+### Result
+
+Run with `python scripts/check_depmap_profiles.py`; table in
+`results/four_lines/depmap_profiles.csv`.
+
+| line | genes | spread of residual (SD) | Spearman: size vs all-line Chronos | size vs line Chronos | **size vs residual** |
+|---|---|---|---|---|---|
+| RPE1 (mean of 5) | 2,215 | 0.230 | −0.549 | −0.596 | **−0.256** |
+| HepG2 | 2,192 | 0.272 | −0.445 | −0.427 | −0.039 |
+| K562 | 1,862 | 0.307 | −0.521 | −0.491 | −0.008 |
+| Jurkat | 2,076 | 0.303 | −0.325 | −0.293 | +0.013 |
+| RPE1 single clones | 2,215 | 0.237-0.461 | −0.549 | −0.555 to −0.581 | −0.115 to −0.261 |
+
+**Spread: RPE1 is not more unusual.** Its residual has the smallest spread of
+the four (0.230, against 0.272-0.307), so the "RPE1 is simply more
+unusual" explanation is rejected.
+
+**Relevance: by the rule written in advance, mismatch supported.** RPE1's
+residual correlates with how strongly RPE1 responds (−0.256); HepG2's does
+not (−0.039), and the spreads are within 1.5 times of each other. K562 and
+Jurkat also show nothing (−0.008, +0.013). Every single RPE1 clone, even
+the weakest (RPE1-ss119, −0.115), shows more than any of the other three
+lines. RPE1-ss119 was also the clone that gave the smallest knob gain in
+the single-clone test.
+
+**What this means.** In all four lines, a gene's general essentiality
+(across all DepMap lines) predicts how strongly its knockdown changes
+expression (−0.33 to −0.55). But only in RPE1 does the line's own departure
+from that average add anything. For K562, HepG2 and Jurkat, DepMap's
+line-specific essentiality is unrelated to how the screened cells respond.
+That is why the line-specific knob helps only into RPE1.
+
+Why RPE1's DepMap profile matches its Perturb-seq cells and the other three
+do not is not settled by these data. Two possibilities: the DepMap and
+Perturb-seq stocks of the cancer lines may have drifted apart, while the
+RPE1-ss clones are close relatives of the screened RPE1; or, in cancer
+lines, departures from average essentiality may come from things (such as
+growth-rate differences) that do not show up as a larger transcriptional
+response. A direct check would need DepMap and Perturb-seq from the same
+stock of the same line.
+
+### The one-way puzzle, summarised
+
+| explanation | verdict |
+|---|---|
+| p53 works in RPE1 | no (Prediction 1b) |
+| RPE1's score averages five screens | about a third at most |
+| HepG2's Perturb-seq is too noisy | no |
+| RPE1's essentiality profile is more unusual | no: it is the least unusual |
+| DepMap's line-specific scores match the screened cells only for RPE1 | **supported** (exploratory) |
+
+Practical consequence: line-specific DepMap scores should not be assumed to
+describe a Perturb-seq line just because the names match. Whether they do
+can be checked before using them, with the size-vs-residual correlation
+above, without fitting any model.
