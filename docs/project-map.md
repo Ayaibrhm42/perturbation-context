@@ -109,7 +109,8 @@ Details in `docs/baselines.md`.
   their screened cells. HepG2's low cell counts ruled out as the reason
   (noise in response size averages out); among its well-covered
   perturbations HepG2 matches weakly (−0.11), K562 and Jurkat not at all.
-  Next: test K562 with Replogle's own same-stock CRISPRi growth screen.
+  Future work, not done: test K562 against Replogle's own same-stock
+  CRISPRi growth screen.
 - **p53 or lineage?** In our four lines they coincide. A knockdown screen in a
   blood line with working p53 (MOLM-13) or a non-blood line without it
   (MDA-MB-231) would separate them. None found yet.

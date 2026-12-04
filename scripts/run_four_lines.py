@@ -76,8 +76,12 @@ def most_different(ess, names, i_test):
     return has & (np.digitize(np.nan_to_num(diff), cuts) == 3)
 
 
-def one_split(x, y, mask, ess, names, i_fit, i_val, i_test):
-    """Test predictions of M1b, both M3 variants and the oracle."""
+def one_split(x, y, mask, ess, names, i_fit, i_val, i_test, slopes=False):
+    """Test predictions of M1b, both M3 variants and the oracle.
+
+    With slopes=True, also returns each fitted model's slope on the source
+    delta (prediction = intercept + slope * source), for pertctx.capture.
+    """
 
     def part(idx, pf=None):
         d = {"d_src": x[idx], "d_tgt": y[idx], "mask": mask[idx], "weights": mask[idx] * 1.0}
@@ -87,6 +91,7 @@ def one_split(x, y, mask, ess, names, i_fit, i_val, i_test):
     shrink = ft.choose(PerGeneAffine, "shrink", ft.SHRINKS, fit, val)
     affine = PerGeneAffine(shrink=shrink).fit(**fit)
     preds = {"M1b": affine.predict(x[i_test])}
+    slope = {"M1b": np.broadcast_to(affine.scales, x[i_test].shape)}
     for label, cols in ft.KNOB_SETS.items():
         pf = ess[:, [names.index(c) for c in cols]]
         kfit, kval = part(i_fit, pf), part(i_val, pf)
@@ -95,11 +100,17 @@ def one_split(x, y, mask, ess, names, i_fit, i_val, i_test):
             return EssentialityAffine(shrink=shrink, ridge=ridge)
 
         ridge = ft.choose(model, "ridge", ft.KNOB_RIDGES, kfit, kval)
-        preds[f"M3 {label}"] = model(ridge).fit(**kfit).predict(x[i_test], pfeat=pf[i_test])
-    preds["oracle"], _ = oracle_knobs(
+        m3 = model(ridge).fit(**kfit)
+        preds[f"M3 {label}"] = m3.predict(x[i_test], pfeat=pf[i_test])
+        ones, zeros = np.ones_like(x[i_test]), np.zeros_like(x[i_test])
+        slope[f"M3 {label}"] = m3.predict(ones, pfeat=pf[i_test]) - m3.predict(
+            zeros, pfeat=pf[i_test]
+        )
+    preds["oracle"], knobs = oracle_knobs(
         affine.offsets, affine.scales, x[i_test], y[i_test], mask[i_test]
     )
-    return preds
+    slope["oracle"] = knobs[:, 1:2] * affine.scales[None, :]
+    return (preds, slope) if slopes else preds
 
 
 def main(args):

@@ -526,3 +526,47 @@ not at all. Why HepG2's poorly covered perturbations (most of them) show no
 match is open. Measurement noise in response size is ruled out above; what
 is left includes how the surviving cells of a strongly essential knockdown
 differ from the rest.
+
+### Not done: a same-stock test for K562
+
+Replogle et al. 2022 ran a CRISPRi growth screen in the same dCas9-KRAB K562
+line they used for Perturb-seq. Using it instead of DepMap's K562 score
+would show whether K562's mismatch comes from DepMap (a different stock and
+a different CRISPR method) or from K562 itself. It was set aside on 4
+December 2026: the growth scores are in the paper's supplementary tables,
+which could not be fetched automatically. It would also be less clean than
+it sounds, since a single growth screen has no all-line average to take a
+residual from. Only K562 could be tested this way, because Replogle's RPE1
+growth screen used a different engineered RPE1 line from their RPE1
+Perturb-seq. Left as future work.
+
+## How much of each line's real response do the models get right?
+
+`python scripts/measure_capture.py` (`pertctx.capture`), main version, all
+12 directions, 5 seeds pooled. "Captured" is the share of the target's
+noise-free response a prediction gets right: the noise-corrected version of
+% error removed.
+
+| | copy source | M1b | M3 all-line | M3 line | perfect knob |
+|---|---|---|---|---|---|
+| mean of 12 directions | −14% | 43% | 46% | 47% | 88% |
+
+- Copying the other line unchanged is worse than predicting nothing.
+- Per-gene transfer (M1b) gets about 43% of the real response; the DepMap
+  knob adds about 3 points, winning back 6% of what M1b misses (up to 13%
+  into RPE1).
+- So **roughly half of each line's real response is still unexplained**.
+  That is where the line-specific part lives, and these models do not reach
+  it. The perfect knob shows that much of it is reachable in principle with
+  two numbers per perturbation, if something could set them.
+
+**Caveat.** The perfect knob exceeds 100% in some directions into HepG2 and
+Jurkat (up to 112%), which is impossible: the noise estimated from those
+lines' control profiles must be too high there. So absolute numbers for
+HepG2 and Jurkat targets are rough; those into K562 and RPE1 (perfect knob
+70-83%) look sound.
+
+A first version of this measure split the response into shared and
+line-specific parts directly. It gave impossible values (below −100%)
+because it assumed both lines respond with the same overall strength, and
+was replaced; see the note in `src/pertctx/capture.py`.
