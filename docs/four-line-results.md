@@ -289,3 +289,45 @@ directions (and the noise draws):
 independent across genes. Real noise is count-based and partly correlated
 between genes, so this matches the amount of noise per gene but not its
 shape.
+
+### Result
+
+Run with `python scripts/check_hepg2_noise.py`; per-seed numbers in
+`results/four_lines/hepg2_noise.csv`. The added noise roughly doubled RPE1's
+per-value noise (about 0.0086 to 0.017), to HepG2's level (about 0.015).
+
+Most-different quarter, mean of seeds 0-4 (noisy: also mean of 3 draws):
+
+| direction | RPE1 | M1b | M3 line | M3 all-line | perfect knob | L | G |
+|---|---|---|---|---|---|---|---|
+| K562 -> RPE1 | clean | 29.4 | 38.4 | 34.7 | 53.3 | +3.75 | 0.157 |
+| | HepG2 noise | 23.2 | 30.3 | 27.4 | 41.9 | +2.93 | 0.157 |
+| Jurkat -> RPE1 | clean | 30.0 | 38.8 | 35.3 | 57.2 | +3.55 | 0.131 |
+| | HepG2 noise | 24.0 | 31.1 | 28.3 | 45.9 | +2.87 | 0.131 |
+| HepG2 -> RPE1 | clean | 30.4 | 37.1 | 34.6 | 51.6 | +2.49 | 0.117 |
+| | HepG2 noise | 23.7 | 28.9 | 27.0 | 40.2 | +1.95 | 0.118 |
+
+Mean L: clean +3.26, with HepG2's noise +2.58 (79%).
+
+**By the rule written in advance: noise is not the explanation.** HepG2-level
+noise lowers every score by about 6-7 points, but the knob keeps 79% of its
+gain, far above the +0.38 seen into HepG2. On the gap scale nothing changes
+at all: G is the same to the third decimal, because noise shrinks the room
+to improve and the knob's gain in proportion.
+
+### Where the one-way puzzle stands
+
+Three explanations tested, none is the main one:
+
+| explanation | test | verdict |
+|---|---|---|
+| p53 works in RPE1 | HepG2 also has working p53 (Prediction 1b) | no |
+| RPE1's DepMap score averages five screens | one clone keeps 66% of the gain | about a third at most |
+| HepG2's Perturb-seq data is too noisy | RPE1 with HepG2's noise keeps 79% | no |
+
+So RPE1's own DepMap essentiality says something about its response that
+HepG2's does not say about HepG2's. What is left is about the lines and their
+DepMap screens themselves, for example how far each line's essentiality
+profile departs from the average line (RPE1 is near-normal; the others are
+cancer lines), or how closely the DepMap stock of each line matches the one
+screened by Perturb-seq. Neither has been tested.
