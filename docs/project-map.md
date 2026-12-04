@@ -106,9 +106,10 @@ Details in `docs/baselines.md`.
   the best current explanation of the one-way result (exploratory). Error
   bars: RPE1 minus every other line is −0.21 to −0.30, all intervals well
   away from zero. Open: why the cancer lines' DepMap scores do not match
-  their screened cells; next, rule out HepG2's low cell counts weakening the
-  correlation, then test K562 with Replogle's own same-stock CRISPRi growth
-  screen.
+  their screened cells. HepG2's low cell counts ruled out as the reason
+  (noise in response size averages out); among its well-covered
+  perturbations HepG2 matches weakly (−0.11), K562 and Jurkat not at all.
+  Next: test K562 with Replogle's own same-stock CRISPRi growth screen.
 - **p53 or lineage?** In our four lines they coincide. A knockdown screen in a
   blood line with working p53 (MOLM-13) or a non-blood line without it
   (MDA-MB-231) would separate them. None found yet.

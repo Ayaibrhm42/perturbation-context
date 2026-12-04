@@ -491,3 +491,38 @@ Reading rule, with ρ_clean and ρ_noisy as RPE1's values:
 perturbations with at least 70 cells (RPE1's median). Knocking down an
 essential gene kills cells, so this subset leans toward less essential
 genes; it is reported but not read against a rule.
+
+#### Result
+
+`python scripts/check_profile_noise.py` (output in `results/profile_noise.log`).
+
+**Main check, by the rule written in advance: noise is not the explanation.**
+On the 2,137 perturbations measured in both lines, RPE1's correlation is
+−0.258 clean and −0.258 with HepG2's noise added (all three draws; 100%).
+The reason is simple: response size is an average over about 3,660 genes,
+so extra noise in each gene averages out almost completely once its expected
+size is subtracted. Few cells per perturbation cannot by themselves hide a
+match like RPE1's.
+
+**Side check, not read against a rule.** The same correlation split at 70
+cells, in every line for comparison:
+
+| line | 70 cells or more | fewer than 70 |
+|---|---|---|
+| RPE1 | −0.19 [−0.24, −0.14] (n 1,113) | −0.15 [−0.21, −0.09] (n 1,102) |
+| HepG2 | −0.11 [−0.20, −0.03] (n 499) | −0.04 [−0.09, +0.01] (n 1,693) |
+| K562 | −0.03 [−0.07, +0.02] (n 1,474) | +0.05 [−0.05, +0.15] (n 388) |
+| Jurkat | +0.02 [−0.04, +0.08] (n 1,280) | +0.00 [−0.07, +0.07] (n 796) |
+
+Splitting weakens RPE1 in both halves, since cell count itself tracks
+essentiality and each half covers a narrower range. Among well-covered
+perturbations HepG2 does show a weak match (−0.11), about 60% of RPE1's in
+the same subset, with overlapping intervals. K562 and Jurkat show nothing in
+either half.
+
+So the picture is graded rather than all-or-nothing: RPE1 matches clearly,
+HepG2 weakly and mainly in its well-covered perturbations, K562 and Jurkat
+not at all. Why HepG2's poorly covered perturbations (most of them) show no
+match is open. Measurement noise in response size is ruled out above; what
+is left includes how the surviving cells of a strongly essential knockdown
+differ from the rest.
