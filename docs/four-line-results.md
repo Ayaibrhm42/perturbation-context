@@ -212,3 +212,45 @@ most-different quarter, which is now cut using the single-clone scores.
 A caveat fixed in advance: the five clones are separate single-cell-derived
 lines, not repeat screens of one line, so averaging them removes biological
 clone-to-clone variation as well as technical noise.
+
+### Result
+
+Run with `python scripts/check_clone_knob.py`; per-seed numbers in
+`results/four_lines/clone_knob.csv`. The five-clone rows reproduce the main
+run exactly (L +3.74, +3.23, +2.49).
+
+L, in points, on the most-different quarter, mean of seeds 0-4:
+
+| RPE1 score from | K562 -> RPE1 | Jurkat -> RPE1 | HepG2 -> RPE1 | mean |
+|---|---|---|---|---|
+| mean of 5 clones | +3.74 | +3.23 | +2.49 | **+3.15** |
+| RPE1-ss77 | +3.75 | +3.98 | +2.62 | +3.45 |
+| RPE1-ss48 | +2.94 | +3.29 | +1.53 | +2.59 |
+| RPE1-ss51 | +2.52 | +2.34 | +1.44 | +2.10 |
+| RPE1-ss6 | +0.96 | +2.95 | +0.78 | +1.56 |
+| RPE1-ss119 | +0.79 | +1.01 | +0.43 | +0.75 |
+| **single clone, mean** | | | | **+2.09** |
+
+**By the rule written in advance: RPE1-specific biology supported, narrowly.**
+One clone keeps 66% of the five-clone gain (+2.09, just above the +2.00
+line), not half or less.
+
+What that means:
+
+- **Averaging helps, but is not the main reason.** Going from five screens
+  to one removes about a third of the gain. Into HepG2, with its single
+  screen, L was +0.38; even the weakest RPE1 clone (+0.75) does better than
+  that, and four of five do at least four times better.
+- **Clones differ a lot.** One clone's scores give +3.45, another's +0.75.
+  Which screen you happen to use matters nearly as much as how many you
+  average, so a single DepMap screen is a fragile basis for the knob.
+- **Caveat.** The most-different quarter is cut from each clone's own
+  scores, so each row is scored on a slightly different set of
+  perturbations; M1b on that quarter ranges 28.5-32.9 across rows.
+
+So the one-way puzzle is narrower but still open: RPE1 gets more from its
+own essentiality scores than HepG2 does, even with one screen each. Neither
+p53 (Prediction 1b) nor averaging explains it. Candidates not yet tested:
+HepG2's Perturb-seq data is the noisiest of the four (about 4x K562's noise
+floor, few cells), which could hide a knob effect on the target side; and
+RPE1 is a near-normal line rather than a cancer line.

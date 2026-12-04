@@ -95,9 +95,10 @@ Details in `docs/baselines.md`.
 
 ### C. Open questions (after B)
 
-- **Is the one-way knob about how many screens DepMap averages?** Into RPE1,
-  rebuild the knob from one RPE1-ss clone instead of five and see whether
-  the gain falls to HepG2's level. Exploratory.
+- ~~Is the one-way knob about how many screens DepMap averages?~~ Partly:
+  one clone keeps 66% of the gain into RPE1, still far above HepG2. Not the
+  main reason (`docs/four-line-results.md`). Next candidate: HepG2's noisy
+  Perturb-seq data hiding the effect on the target side.
 - **p53 or lineage?** In our four lines they coincide. A knockdown screen in a
   blood line with working p53 (MOLM-13) or a non-blood line without it
   (MDA-MB-231) would separate them. None found yet.
