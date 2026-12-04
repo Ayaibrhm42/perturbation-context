@@ -27,6 +27,10 @@ in order).
   how its Perturb-seq cells respond** (Spearman −0.26 against −0.04 to +0.01).
   Line-specific DepMap scores should be checked against the screened cells
   before use; the check needs no model.
+- **A pre-registered same-stock test confirmed that the source matters.**
+  A CRISPRi growth screen in K562's own engineered line matches its
+  Perturb-seq (−0.53) where DepMap's K562 does not (−0.10). It also predicts
+  the other lines better than DepMap does (−0.27 to −0.32; exploratory).
 
 ## How the work was done
 

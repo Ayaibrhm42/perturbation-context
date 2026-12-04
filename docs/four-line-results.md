@@ -527,26 +527,85 @@ match is open. Measurement noise in response size is ruled out above; what
 is left includes how the surviving cells of a strongly essential knockdown
 differ from the rest.
 
-### Not done: a same-stock test for K562
+### Same-stock test for K562 (pre-registered)
 
-Replogle et al. 2022 ran a CRISPRi growth screen in the same dCas9-KRAB K562
-line they used for Perturb-seq. Using it instead of DepMap's K562 score
-would show whether K562's mismatch comes from DepMap (a different stock and
-a different CRISPR method) or from K562 itself. It was set aside on 4
-December 2026: the growth scores are in the paper's supplementary tables,
-which could not be fetched automatically. It would also be less clean than
-it sounds, since a single growth screen has no all-line average to take a
-residual from. Only K562 could be tested this way, because Replogle's RPE1
-growth screen used a different engineered RPE1 line from their RPE1
-Perturb-seq. Left as future work.
+First set aside, then run as a pre-registered test
+(`docs/predictions-same-stock.md`). The question was why K562's DepMap
+scores do not match its Perturb-seq. Is it the source (A: DepMap's K562 is
+a different stock, screened by Cas9 cutting) or the line (B: in K562,
+essentiality does not show up as a bigger response)?
 
-Update, 4 December 2026: taken up again as a pre-registered test
-(`docs/predictions-same-stock.md`, committed before the data was fetched).
-It uses a partial Spearman controlling for the all-line average, which
-avoids the residual problem above. The code is ready
-(`scripts/check_same_stock.py`) and the pre-registered positive control
-holds: for RPE1, −0.28 (95% interval −0.31 to −0.24). The main test waits
-for the growth table to be downloaded.
+**Data.** Replogle et al. 2022 publish no growth-phenotype file. Their two
+supplementary tables were checked: one is the guide library, the other
+Perturb-seq summary statistics. Amendment 1, made before any growth data was
+seen, switched to Horlbeck et al. 2016 (eLife, supplementary file 8). That
+screen is a genome-wide CRISPRi growth screen from the same lab, in the same
+engineered K562 line (from Gilbert et al. 2014), at an earlier time.
+Replogle report r = 0.85 between their gammas and Horlbeck's.
+
+**Method.** A single screen has no all-line average to subtract, so the
+test uses a partial Spearman. It correlates response size with each
+essentiality score after taking out what the DepMap all-line average
+predicts about both. 2,000 bootstrap resamples, paired.
+
+Reproduce with `python scripts/check_same_stock.py`:
+
+| statistic | essentiality score | n | partial Spearman | 95% interval |
+|---|---|---|---|---|
+| P_rpe1 (positive control) | DepMap RPE1 | 2,215 | −0.28 | −0.31 to −0.24 |
+| **P_growth** | **Horlbeck K562 CRISPRi gamma** | 1,861 | **−0.53** | −0.57 to −0.49 |
+| P_depmap | DepMap K562 | 1,861 | −0.10 | −0.15 to −0.05 |
+| P_growth − P_depmap | | 1,861 | −0.43 | −0.49 to −0.37 |
+
+The reading check passed: the raw Spearman of gamma with response size is
+−0.65 (Replogle report −0.51 for their own response measure). The positive
+control holds (rule 0). **Rule 1 applies: A is supported.** K562's own
+CRISPRi growth screen matches its Perturb-seq strongly, more strongly than
+RPE1's DepMap scores match RPE1. DepMap's K562 barely does. (In this partial
+form, DepMap's K562 shows a small match, −0.10, that the earlier
+residual-based check did not, −0.01. Both are small next to −0.53.)
+
+**Follow-up 1 (exploratory, rule written first): knockdown strength.** A
+gene knocked down well might show both a stronger growth phenotype and a
+bigger response. This was tested by also controlling for the fraction of
+the target's own mRNA left in its Perturb-seq profile, on the 1,259 targets
+whose own mRNA is measurable. Result: −0.51 (−0.56 to −0.46), against −0.53
+without that control. Knockdown strength does not explain it
+(`python scripts/check_same_stock_knockdown.py`).
+
+**Follow-up 2 (exploratory, rule written first): is it specific to K562?**
+The same partial Spearman, with *K562's* gamma, but each other line's
+response size (`python scripts/check_same_stock_crossline.py`):
+
+| line whose response is predicted | n | partial Spearman, K562 gamma | 95% interval |
+|---|---|---|---|
+| K562 (own line) | 1,886 | −0.53 | −0.57 to −0.50 |
+| HepG2 | 2,217 | −0.32 | −0.36 to −0.28 |
+| RPE1 | 2,240 | −0.32 | −0.36 to −0.27 |
+| Jurkat | 2,101 | −0.27 | −0.31 to −0.23 |
+
+By the rule written first, the match is **largely general**. K562's CRISPRi
+growth screen predicts response size in every line, beyond DepMap's
+all-line average, at least half as strongly as in K562 itself. It does
+predict K562 best: its interval does not overlap any other line's. So about
+three fifths of the K562 match would be there in any of these lines. The
+rest, about −0.2, is specific to K562.
+
+**What this changes.**
+
+- The pre-registered question is answered for K562. Essentiality measured
+  in the Perturb-seq line by CRISPRi does match its responses. So K562's
+  DepMap mismatch comes from the source, not the line.
+- But most of the gain is not about matching the cells' own stock. A
+  CRISPRi growth screen predicts transcriptional response size better than
+  DepMap's Cas9 average in all four lines. Why is open. Candidates are the
+  method (knockdown vs cutting, the same kind of perturbation as
+  Perturb-seq), the timing of the screens, or how Chronos is scaled. The
+  data here cannot tell them apart.
+- For the one-way knob puzzle: DepMap scores help only where they match the
+  screened cells, and a CRISPRi screen matches better everywhere. A knob set
+  from CRISPRi growth screens, rather than DepMap, is the obvious next model
+  to try. It was not tried here.
 
 ## How much of each line's real response do the models get right?
 

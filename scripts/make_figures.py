@@ -1,8 +1,10 @@
 """Draw the report's figures from the result tables.
 
-Reads results/four_lines/{scores,programs,profile_uncertainty}.csv (written by
-run_four_lines.py, run_programs.py and check_profile_uncertainty.py) and
-writes PNGs to docs/figures/. No number is typed here.
+Reads results/four_lines/{scores,programs,profile_uncertainty,same_stock,
+same_stock_crossline}.csv (written by run_four_lines.py, run_programs.py,
+check_profile_uncertainty.py, check_same_stock.py and
+check_same_stock_crossline.py) and writes PNGs to docs/figures/. No number
+is typed here.
 
 Usage:
     python scripts/make_figures.py
@@ -137,11 +139,41 @@ def p53_programs():
     fig.savefig(OUT / "p53_programs.png")
 
 
+def same_stock():
+    main = pd.read_csv(RES / "same_stock.csv").set_index("stat")
+    cross = pd.read_csv(RES / "same_stock_crossline.csv").set_index("line")
+    rows = [
+        (f"{line} response, K562 CRISPRi screen", cross.loc[line], GRAY)
+        for line in ("Jurkat", "RPE1", "HepG2")
+    ]
+    rows += [
+        ("K562 response, DepMap K562", main.loc["P_depmap"], ORANGE),
+        ("K562 response, K562 CRISPRi screen", main.loc["P_growth"], BLUE),
+    ]
+    fig, ax = plt.subplots(figsize=(6.8, 3.0))
+    for y, (_, r, c) in enumerate(rows):
+        ax.plot([r.lo, r.hi], [y, y], color=c, linewidth=2, solid_capstyle="round")
+        ax.plot(r.value, y, "o", color=c, markersize=8, markeredgecolor="white", markeredgewidth=2)
+        ax.text(r.hi + 0.01, y, f"{r.value:+.2f}", va="center", color=TEXT, fontsize=9)
+    ax.set_yticks(range(len(rows)), [label for label, _, _ in rows])
+    style(ax)
+    ax.set_xlabel("partial Spearman, beyond the DepMap all-line average")
+    ax.set_title(
+        "A CRISPRi growth screen matches best",
+        loc="left",
+        fontsize=11,
+        fontweight="bold",
+    )
+    fig.tight_layout()
+    fig.savefig(OUT / "same_stock.png")
+
+
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
     knob_by_direction()
     depmap_match()
     p53_programs()
+    same_stock()
     print(f"written to {OUT}")
     return 0
 

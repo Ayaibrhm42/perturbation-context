@@ -18,6 +18,7 @@ import pandas as pd
 sys.path.insert(0, str(Path(__file__).parent))
 from check_depmap_profiles import response_size  # noqa: E402
 from check_same_stock import N_BOOT, interval, load_gamma  # noqa: E402
+from check_same_stock_crossline import p_growth  # noqa: E402
 from run_four_lines import screens  # noqa: E402
 from run_programs import CUT, one_row_per_target  # noqa: E402
 
@@ -71,7 +72,7 @@ def main():
     df.to_csv(Path("results/four_lines") / "same_stock_knockdown.csv", index=False)
     print(df.round(3).to_string(index=False))
     v = df.iloc[1]
-    if v.hi < 0 and v.value <= -0.265:
+    if v.hi < 0 and v.value <= p_growth() / 2:
         print("knockdown does not explain it")
     elif v.lo <= 0 <= v.hi:
         print("knockdown explains it")

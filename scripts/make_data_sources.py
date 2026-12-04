@@ -161,6 +161,25 @@ out.append(f"""complex_portal_human:
   # licence not stated in the release folder or readable from the site; check before redistributing
   citation: Balu et al. 2025, Nucleic Acids Res 53(D1):D644-D650 (doi:10.1093/nar/gkae1085)""")
 
+# Horlbeck et al. 2016 (eLife), K562 CRISPRi gene growth phenotypes: the
+# same-stock test (docs/predictions-same-stock.md). eLife publishes no MD5;
+# its CDN is S3, whose ETag for a single-part object is the MD5.
+HORLBECK_WHAT = "gene growth phenotypes, hCRISPRi-v2, K562"
+el = json.loads(get("https://api.elifesciences.org/articles/19760"))
+supp8 = [f for f in el["additionalFiles"] if f["label"] == "Supplementary file 8"][0]
+head = _open(urllib.request.Request(supp8["uri"], method="HEAD", headers=UA)).headers
+etag = head["ETag"].strip('"')
+if len(etag) != 32 or "-" in etag:
+    raise SystemExit(f"eLife {supp8['filename']}: ETag {etag} is not a plain MD5")
+out.append(f"""horlbeck2016_k562_crispri_gene_growth:
+  # MD5 is the S3 ETag the eLife CDN serves for this single-part object
+  url: {supp8["uri"]}
+  filename: horlbeck2016/{supp8["filename"]}
+  size_bytes: {head["Content-Length"]}
+  md5: "{etag}"
+  source: eLife 5:e19760, supplementary file 8 ({HORLBECK_WHAT}), {el["copyright"]["license"]}
+  citation: Horlbeck et al. 2016, eLife 5:e19760, doi:{el["doi"]}""")
+
 header = """# Every external data file the project downloads.
 #
 # Generated from each source's own API / checksum file, never typed by hand.

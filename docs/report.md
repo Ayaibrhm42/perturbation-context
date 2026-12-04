@@ -26,6 +26,14 @@ memory. A one-page map of the project is in `docs/project-map.md`.
   differences clear of zero). A line's DepMap scores should not be assumed
   to describe a Perturb-seq screen of a line with the same name; the
   correlation used here checks that in advance, without fitting a model.
+- **A pre-registered follow-up confirms that the source matters.** For K562,
+  a CRISPRi growth screen in the same engineered line matches its
+  Perturb-seq strongly (partial Spearman −0.53), where DepMap's K562 barely
+  does (−0.10). But most of that match is general, which was found
+  afterwards and is exploratory. The same K562 screen also predicts the
+  other three lines' responses (−0.27 to −0.32), beyond what DepMap's
+  average predicts. A CRISPRi growth screen predicts how strongly cells
+  respond to a knockdown better than DepMap's Cas9-based scores do.
 
 ## Data
 
@@ -35,6 +43,7 @@ memory. A one-page map of the project is in `docs/project-map.md`.
 | Nadig et al. 2025, Nat Genet (doi:10.1038/s41588-025-02169-3), via scPerturb (Peidli et al. 2024) | same design, HepG2 and Jurkat, single cell, pseudobulked here | responses |
 | DepMap 24Q4 (Dempster et al. 2021, Genome Biol, doi:10.1186/s13059-021-02540-7) | Chronos gene-effect scores | essentiality knob, p53 status |
 | MSigDB Hallmark (Liberzon et al. 2015, Cell Syst, PMID 26771021) | p53 and five other programs | Predictions 3 and 3b |
+| Horlbeck et al. 2016, eLife (doi:10.7554/eLife.19760) | CRISPRi growth screen, genome-wide, K562 (same engineered line as Replogle) | same-stock test |
 | EMBL-EBI Complex Portal (Balu et al. 2025, Nucleic Acids Res, doi:10.1093/nar/gkae1085) | human protein complexes | leakage check |
 
 Every file is pinned by size and checksum in `configs/data_sources.yaml`,
@@ -136,6 +145,7 @@ Each explanation was tested with its reading rule committed before running:
 | HepG2's Perturb-seq is too noisy | RPE1 made as noisy as HepG2 keeps 79% | no |
 | RPE1's essentiality profile is more unusual | its departure from average is the smallest of the four | no |
 | DepMap's line-specific scores match the screened cells only for RPE1 | correlation with response size | **supported** |
+| K562's mismatch comes from DepMap, not from K562 | same-line CRISPRi growth screen, pre-registered | **supported** |
 
 ![DepMap match](figures/depmap_match.png)
 
@@ -160,8 +170,48 @@ Ben-David et al. 2018, Nature, doi:10.1038/s41586-018-0409-3, though whether
 these three lines were among those compared was not checked); DepMap uses
 Cas9 cutting while the screens use CRISPRi; or, in cancer lines, departures
 from average essentiality reflect things that do not show up as a larger
-transcriptional response. A same-stock test is possible for K562, using
-Replogle's own CRISPRi growth screen, and is left as future work.
+transcriptional response. The test below rules out the last of these for
+K562.
+
+### The same-stock test for K562 (pre-registered)
+
+This test asks whether essentiality measured in the Perturb-seq line itself,
+by the same method, matches where DepMap does not
+(`docs/predictions-same-stock.md`, with the rules committed before the data
+was fetched).
+
+Replogle et al. do not publish their growth phenotypes, so an amendment,
+also made before any data was seen, switched to Horlbeck et al. 2016. That
+screen is a genome-wide CRISPRi growth screen from the same lab, in the same
+engineered K562 line, a few years earlier. A single screen has no all-line
+average to subtract, so the test uses a partial Spearman. It correlates
+response size with an essentiality score after taking out what DepMap's
+all-line average predicts about both.
+
+![same stock](figures/same_stock.png)
+
+*Partial Spearman between response size and each essentiality score,
+controlling for the DepMap all-line average. Bars: 95% bootstrap intervals,
+2,000 resamples.*
+
+- **Pre-registered result:** K562's CRISPRi screen gives −0.53, DepMap's
+  K562 −0.10, a paired difference of −0.43 (−0.49 to −0.37). The positive
+  control, RPE1's DepMap, gives −0.28 as before. So K562's mismatch comes
+  from the source, not the line.
+- **Not knockdown strength** (exploratory): controlling also for how much of
+  the target's mRNA is left gives −0.51.
+- **Mostly general** (exploratory, with its rule written first): the same
+  K562 screen predicts HepG2, RPE1 and Jurkat responses at −0.32, −0.32 and
+  −0.27. It predicts K562 best, with no overlap in the intervals, but about
+  three fifths of the match would be there in any line.
+
+So the sharper statement is this. A CRISPRi growth screen measures what
+makes a knockdown produce a large transcriptional response better than
+DepMap's Cas9-based scores do, in every line tested. On top of that, it
+matches its own line best. Whether the reason is the method (knockdown, as
+in Perturb-seq, rather than cutting), the timing, or how Chronos is scaled
+cannot be told from these data. Setting M3's knob from CRISPRi growth
+screens instead of DepMap is the obvious next model. It was not tried here.
 
 ## How this sits against other work
 
@@ -172,7 +222,9 @@ Replogle's own CRISPRi growth screen, and is left as future work.
 - DepMap gene effect is already used as a perturbation feature (PRESAGE,
   Littman et al. 2025, bioRxiv, doi:10.1101/2025.06.03.657653). The finding
   here adds a caution: line-specific DepMap scores helped only where they
-  matched the screened cells, and that can be checked beforehand.
+  matched the screened cells, and that can be checked beforehand. A
+  CRISPRi growth screen matched transcriptional response size better than
+  DepMap in all four lines.
 - Decomposing perturbation responses to generalise to unseen cell contexts
   is the subject of Molina and Zhang (2026, bioRxiv,
   doi:10.64898/2026.07.24.740459), and zero-shot transfer across these
@@ -195,6 +247,9 @@ reason why one external data source helps in one direction only.
   after Section 3 is exploratory.
 - The noise estimate for HepG2 and Jurkat appears too high in the capture
   measure (Section 2).
+- The same-stock test uses a screen of the same engineered K562 line from
+  a few years earlier, not the very cells profiled. Only K562 could be
+  tested this way. Its two follow-ups are exploratory.
 - Norman et al. 2019 (CRISPRa, K562) was downloaded and audited but not
   modelled.
 
@@ -209,6 +264,9 @@ python scripts/check_hepg2_noise.py
 python scripts/check_depmap_profiles.py
 python scripts/check_profile_uncertainty.py
 python scripts/check_profile_noise.py
+python scripts/check_same_stock.py       # pre-registered, Section 4
+python scripts/check_same_stock_knockdown.py
+python scripts/check_same_stock_crossline.py
 python scripts/measure_capture.py        # Section 2
 python scripts/make_figures.py           # docs/figures/
 ```

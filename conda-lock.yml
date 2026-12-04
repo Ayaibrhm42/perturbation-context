@@ -13,8 +13,8 @@
 version: 1
 metadata:
   content_hash:
-    osx-arm64: efd3d541fa76688394341d193596ee4ccb440bc6ba1a66b7e8de25a01d3c412e
-    linux-64: 6f75d70ae77f0231bdb21095b4f749b27cfc22ab26c8c57b222ad2b057db2f22
+    osx-arm64: 9b91ac2338ec907100df73595003791b291116353f38163b3bd70a5dcb49a431
+    linux-64: 103cf3c0fcfa0880a4e00b9bc11585d2f8097b5b1d0ce75d163bfc7a4d346752
   channels:
   - url: conda-forge
     used_env_vars: []
@@ -9742,5 +9742,58 @@ package:
   hash:
     md5: 4ec2684c73812cc2c3d78379384a39cc
     sha256: da867f5092eb0cb746d353694f0098031fd9817a4ce7d5743121209ae0f406ca
+  category: main
+  optional: false
+- name: et_xmlfile
+  version: 2.0.0
+  manager: conda
+  platform: linux-64
+  dependencies:
+    python: '>=3.9'
+  url: https://conda.anaconda.org/conda-forge/noarch/et_xmlfile-2.0.0-pyhd8ed1ab_1.conda
+  hash:
+    md5: 71bf9646cbfabf3022c8da4b6b4da737
+    sha256: 2209534fbf2f70c20661ff31f57ab6a97b82ee98812e8a2dcb2b36a0d345727c
+  category: main
+  optional: false
+- name: et_xmlfile
+  version: 2.0.0
+  manager: conda
+  platform: osx-arm64
+  dependencies:
+    python: '>=3.9'
+  url: https://conda.anaconda.org/conda-forge/noarch/et_xmlfile-2.0.0-pyhd8ed1ab_1.conda
+  hash:
+    md5: 71bf9646cbfabf3022c8da4b6b4da737
+    sha256: 2209534fbf2f70c20661ff31f57ab6a97b82ee98812e8a2dcb2b36a0d345727c
+  category: main
+  optional: false
+- name: openpyxl
+  version: 3.1.5
+  manager: conda
+  platform: linux-64
+  dependencies:
+    et_xmlfile: ''
+    libgcc: '>=15'
+    python: '>=3.12,<3.13.0a0'
+    python_abi: 3.12.*
+  url: https://conda.anaconda.org/conda-forge/linux-64/openpyxl-3.1.5-py312hafd94c1_5.conda
+  hash:
+    md5: 013febe5ae6c5032e054042968185814
+    sha256: 579eee0f22a928528335ce932f34331aff4f0b877f545e75d4facfd749a019ca
+  category: main
+  optional: false
+- name: openpyxl
+  version: 3.1.5
+  manager: conda
+  platform: osx-arm64
+  dependencies:
+    et_xmlfile: ''
+    python: '>=3.12,<3.13.0a0'
+    python_abi: 3.12.*
+  url: https://conda.anaconda.org/conda-forge/osx-arm64/openpyxl-3.1.5-py312h74559fb_5.conda
+  hash:
+    md5: 1874df0463f06107adcb343254109c74
+    sha256: f8f6d959ba3deb8bb1a9476b28d7f7da7925d0f44be1870ac278fdeb4fb4c7e8
   category: main
   optional: false

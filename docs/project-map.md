@@ -109,8 +109,14 @@ Details in `docs/baselines.md`.
   their screened cells. HepG2's low cell counts ruled out as the reason
   (noise in response size averages out); among its well-covered
   perturbations HepG2 matches weakly (−0.11), K562 and Jurkat not at all.
-  Future work, not done: test K562 against Replogle's own same-stock
-  CRISPRi growth screen.
+  ~~Same-stock test for K562~~ Done, pre-registered
+  (`docs/predictions-same-stock.md`). A CRISPRi growth screen of K562's own
+  engineered line (Horlbeck 2016; Replogle publish no growth file) matches
+  K562's Perturb-seq at −0.53, against −0.10 for DepMap's K562. So the
+  mismatch is the source. Exploratory: the same screen predicts the other
+  lines too (−0.27 to −0.32), so most of the gain is general.
+- **Next model:** set M3's knob from CRISPRi growth screens instead of
+  DepMap.
 - **p53 or lineage?** In our four lines they coincide. A knockdown screen in a
   blood line with working p53 (MOLM-13) or a non-blood line without it
   (MDA-MB-231) would separate them. None found yet.

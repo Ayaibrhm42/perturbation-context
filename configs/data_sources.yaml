@@ -37,37 +37,6 @@ replogle2022_rpe1_raw_singlecell:
   source: figshare article 20029387 (doi:10.25452/figshare.plus.20029387.v1), CC BY 4.0
   citation: Replogle et al. 2022, Cell 185(14):2559-2575
 
-replogle2022_supp_table_11:
-  # Checked 4 Dec 2026: Table S1, the guide library. Holds no growth phenotypes.
-  # From NCBI's PMC Cloud Service (public bucket pmc-oa-opendata); the PMC
-  # web page serves a browser check page to scripts. Size and MD5 are from
-  # Europe PMC's full-text XML for PMC9380471.
-  url: https://pmc-oa-opendata.s3.amazonaws.com/PMC9380471.1/NIHMS1812939-supplement-11.xlsx
-  filename: replogle2022/NIHMS1812939-supplement-11.xlsx
-  size_bytes: 1340869
-  md5: "b7554e4e9e741126067a7d3964a50523"
-  source: PMC9380471 (author manuscript NIHMS1812939), supplementary file 11
-  citation: Replogle et al. 2022, Cell 185(14):2559-2575
-
-replogle2022_supp_table_12:
-  # Same source as above. Table S2, Perturb-seq summary statistics; no growth phenotypes.
-  url: https://pmc-oa-opendata.s3.amazonaws.com/PMC9380471.1/NIHMS1812939-supplement-12.xlsx
-  filename: replogle2022/NIHMS1812939-supplement-12.xlsx
-  size_bytes: 3000043
-  md5: "f828f90e1595c2738fee4ed115e564f1"
-  source: PMC9380471 (author manuscript NIHMS1812939), supplementary file 12
-  citation: Replogle et al. 2022, Cell 185(14):2559-2575
-
-horlbeck2016_k562_crispri_gene_growth:
-  # eLife publishes no MD5; md5 is the S3 ETag the eLife CDN serves for this
-  # single-part object (checked 4 Dec 2026), size its Content-Length.
-  url: https://cdn.elifesciences.org/articles/19760/elife-19760-supp8-v2.xlsx
-  filename: horlbeck2016/elife-19760-supp8-v2.xlsx
-  size_bytes: 4718285
-  md5: "dd33bea0b7fc8fb0385300f6cefcd3fb"
-  source: eLife 5:e19760, supplementary file 8 (gene growth phenotypes, hCRISPRi-v2, K562), CC BY 4.0
-  citation: Horlbeck et al. 2016, eLife 5:e19760, doi:10.7554/eLife.19760
-
 norman2019_gears:
   # GEARS-processed Norman 2019 (log-normalised, not raw counts); unzip after download
   url: https://dataverse.harvard.edu/api/access/datafile/6154020
@@ -139,3 +108,12 @@ complex_portal_human:
   source: EMBL-EBI Complex Portal release 2026-11-20 (sha256 f9e977e0cce4f518de066eb267c70cabc2f8c1e659cfc1c164fbee41d4380d53)
   # licence not stated in the release folder or readable from the site; check before redistributing
   citation: Balu et al. 2025, Nucleic Acids Res 53(D1):D644-D650 (doi:10.1093/nar/gkae1085)
+
+horlbeck2016_k562_crispri_gene_growth:
+  # MD5 is the S3 ETag the eLife CDN serves for this single-part object
+  url: https://cdn.elifesciences.org/articles/19760/elife-19760-supp8-v2.xlsx
+  filename: horlbeck2016/elife-19760-supp8-v2.xlsx
+  size_bytes: 4718285
+  md5: "dd33bea0b7fc8fb0385300f6cefcd3fb"
+  source: eLife 5:e19760, supplementary file 8 (gene growth phenotypes, hCRISPRi-v2, K562), CC-BY-4.0
+  citation: Horlbeck et al. 2016, eLife 5:e19760, doi:10.7554/eLife.19760
