@@ -254,3 +254,38 @@ p53 (Prediction 1b) nor averaging explains it. Candidates not yet tested:
 HepG2's Perturb-seq data is the noisiest of the four (about 4x K562's noise
 floor, few cells), which could hide a knob effect on the target side; and
 RPE1 is a near-normal line rather than a cancer line.
+
+## Exploratory test: does HepG2's measurement noise hide the knob?
+
+Written 4 December 2026 before running. Exploratory, like the clone test.
+
+**Idea.** HepG2's Perturb-seq data is the noisiest of the four lines (about
+4x K562's noise floor; median 43 cells per perturbation and 37 per control,
+against RPE1's 98 per control). A knob that changes how strongly a gene's
+response transfers needs a clean target to be seen. Perhaps the knob works
+into HepG2 as well, and the noise hides it.
+
+**Test.** Make RPE1 as noisy as HepG2 and see whether the knob's gain into
+RPE1 disappears. For every perturbation and gene, the noise variance of a
+profile is estimated in each line as that gene's spread across control
+profiles, scaled by control cells / perturbation cells (the 1/n rule in
+`pertctx.reliability.profile_noise`, applied per gene). Where HepG2's
+profile for the same perturbation and gene is noisier than RPE1's, Gaussian
+noise with the difference in variance is added to RPE1's delta. RPE1 is
+then the target for K562, Jurkat and HepG2, refitted exactly as in the main
+version (cleaning rules, random splits, seeds 0-4), with three noise draws.
+
+To compare like with like, both the clean and the noisy runs use only
+perturbations measured in RPE1 and HepG2 and genes shared by all three lines
+involved. L is computed on the most-different quarter, as before.
+
+**Reading rule.** With L_clean and L_noisy each averaged over the three
+directions (and the noise draws):
+- Noise explains the HepG2 result if L_noisy is at most half of L_clean.
+- Noise is not the explanation if L_noisy is at least two thirds of L_clean.
+- In between: partly.
+
+**Caveat fixed in advance.** Added noise is Gaussian on the log scale and
+independent across genes. Real noise is count-based and partly correlated
+between genes, so this matches the amount of noise per gene but not its
+shape.
