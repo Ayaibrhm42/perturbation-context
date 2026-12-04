@@ -159,3 +159,72 @@ Targets not measured are genes below the files' expression cut.
    only holds in one of the three is reported as fragile.
 6. K562 <-> RPE1 is rerun under these rules so all 12 directions are
    comparable; its earlier numbers stay in `docs/baselines.md`.
+
+## Amendment 2: two stricter checks (4 December 2026)
+
+Also written before any HepG2 or Jurkat response has been looked at. Both
+were suggested in review: each closes a way the original predictions could
+pass for the wrong reason. Predictions 1-3 stay as written and remain the
+primary tests; these are reported beside them.
+
+### 1-gap: score the knob against what was possible
+
+Lines differ in how much room a knob has to help. On K562 and RPE1 the
+perfect-knob ceiling is 55% into RPE1 but 44% into K562, and M1b starts at
+32% and 16%. A line with less room could fail Prediction 1 for that reason
+alone, with p53 playing no part.
+
+For each directed pair, on the same most-different quarter as Prediction 1,
+each score averaged over the 5 splits first:
+
+    G = (M3 line - M3 all-line) / (oracle - M1b)
+
+where oracle is `pertctx.transfer.oracle_knobs`: each test perturbation's
+best possible knobs, given M1b's per-gene terms from the same split. G is the
+share of the achievable gain that line-specific essentiality adds.
+
+**Supported** if mean G into p53-working targets exceeds mean G into
+p53-absent targets, and G > 0 in at least 4 of the 5 p53-working pairs.
+
+**1b on the same scale:** p53 predicts mean G over the three pairs into HepG2
+above 0.05. That is close to the original +1 point threshold, given a gap of
+about 20 points on K562 -> RPE1.
+
+If Prediction 1 passes and 1-gap fails, the difference between lines is
+better explained by room to improve than by p53.
+
+### 3b: p53 targets against other stress programs, not only random genes
+
+Knocking down an essential gene stops division and stresses the cell in
+several ways at once. p53 targets beating random genes could just mean they
+are part of that general response. So the same statistic is computed for five
+other MSigDB Hallmark programs (Liberzon et al. 2015, PMID 26771021), pinned
+in `configs/genesets/` with their MD5s:
+
+| set | systematic name | genes | MD5 |
+|---|---|---|---|
+| HALLMARK_E2F_TARGETS | M5925 | 200 | `8038aa701f7443a3cbbb89954cf8bd79` |
+| HALLMARK_G2M_CHECKPOINT | M5901 | 200 | `930c545cd1a090949d8a314557cc6f92` |
+| HALLMARK_UNFOLDED_PROTEIN_RESPONSE | M5922 | 113 | `76f765a3f2ed34f73f0857479904194c` |
+| HALLMARK_MTORC1_SIGNALING | M5924 | 200 | `52f4830dd59b565b5621a2024c55b1ff` |
+| HALLMARK_OXIDATIVE_PHOSPHORYLATION | M5936 | 200 | `f11cf2feb4451ba16e1d7968894e2985` |
+
+Downloaded 4 December 2026 from gsea-msigdb.org. Genes also in the p53 set
+(1-11 per set) are removed from each, so no gene counts for both.
+
+For each set X and line, S_X is computed exactly as S in Prediction 3,
+against random sets the size of X. Perturbations of TP53, MDM2, MDM4, PPM1D,
+USP7 and CDKN1A are left out, adding MDM4 and CDKN1A to Prediction 3's list.
+The separation between p53-working and p53-absent lines is
+
+    D_X = mean(S_X in RPE1, HepG2) - mean(S_X in K562, Jurkat)
+
+**Supported** if D_p53 > 0 and D_p53 > D_X for all five other sets: p53
+targets separate the lines by p53 status more than any other program does.
+
+Expected either way, as a sanity check rather than a test: E2F and G2M
+targets should track essentiality with the same sign in all four lines,
+since division stops whether or not p53 works.
+
+If Prediction 3 passes and 3b fails, p53 targets are moving as part of a
+general stress response, and the result does not point at p53 specifically.

@@ -69,10 +69,10 @@ Details in `docs/baselines.md`.
    that leave half or more of their target (7-13% of those measurable), plus
    two sensitivity versions. Amendment 1 in `docs/predictions-p53.md`,
    `src/pertctx/qc.py`. Keeps 1,798-2,225 perturbations per pair of lines.
-3. **Add Gemini's two stricter checks to the predictions,** before looking:
-   score the DepMap knob as a share of the perfect-knob gap, not raw points;
-   compare p53 target genes with other "sick cell" gene sets (cell division,
-   unfolded protein response), not only random genes.
+3. ~~Add the two stricter checks to the predictions.~~ Done: score the knob
+   as a share of the perfect-knob gap; compare p53 targets with five other
+   Hallmark stress and division programs. Amendment 2 in
+   `docs/predictions-p53.md`; perfect knobs in `pertctx.transfer.oracle_knobs`.
 4. **Leakage check.** Keep perturbations from the same protein complex
    (CORUM) on one side of the split and see how far M1b and M3 drop.
 

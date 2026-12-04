@@ -321,3 +321,28 @@ class EssentialityAffine:
     def predict(self, d_src, pfeat=None, **_):
         ka, kb = self._knobs(self._standardise(pfeat))
         return ka[:, None] * self.offsets + kb[:, None] * self.scales * d_src
+
+
+def oracle_knobs(offsets, scales, d_src, d_tgt, mask):
+    """Best possible per-perturbation knobs, chosen by looking at the answer.
+
+    For each perturbation, a and b are fitted to its own target response:
+
+        pred[p, g] = a[p] * offsets[g] + b[p] * scales[g] * d_src[p, g]
+
+    This is not a model; it cheats. It is the ceiling for any knob-setter
+    built on these per-gene terms, so a real knob-setter (DepMap, or
+    anything else) can be scored as the share of the gap from neutral knobs
+    (a = b = 1, which is PerGeneAffine) to this ceiling that it closes.
+    Entries where mask is False are left out of each fit.
+    """
+    pred = np.full(d_tgt.shape, np.nan)
+    knobs = np.full((d_tgt.shape[0], 2), np.nan)
+    for p in range(d_tgt.shape[0]):
+        ok = mask[p] & np.isfinite(d_src[p]) & np.isfinite(d_tgt[p])
+        if ok.sum() < 2:
+            continue
+        design = np.column_stack([offsets[ok], scales[ok] * d_src[p, ok]])
+        knobs[p] = np.linalg.lstsq(design, d_tgt[p, ok], rcond=None)[0]
+        pred[p] = knobs[p, 0] * offsets + knobs[p, 1] * scales * d_src[p]
+    return pred, knobs

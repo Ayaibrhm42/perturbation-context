@@ -17,6 +17,7 @@ from pertctx.transfer import (
     PerGeneAffine,
     PerGeneScale,
     expression_features,
+    oracle_knobs,
 )
 
 N_PERT, N_GENE = 40, 6
@@ -217,3 +218,28 @@ def test_new_perturbations_are_standardised_with_fit_set_statistics():
     x = data["d_src"][:3]
     one = model.predict(x, pfeat=data["pfeat"][:3])
     assert one == pytest.approx(data["d_tgt"][:3], abs=1e-3)
+
+
+def test_oracle_recovers_each_perturbations_own_knobs():
+    data = knob_data(np.array([0.3]), np.array([-0.2]))
+    rng = np.random.default_rng(0)
+    offsets, scales = rng.normal(size=30), rng.uniform(0.3, 1.5, size=30)
+    a, b = rng.uniform(0.5, 1.5, 400), rng.uniform(0.5, 1.5, 400)
+    d_tgt = a[:, None] * offsets + b[:, None] * scales * data["d_src"]
+    mask = np.ones_like(d_tgt, dtype=bool)
+    pred, knobs = oracle_knobs(offsets, scales, data["d_src"], d_tgt, mask)
+    assert knobs[:, 0] == pytest.approx(a)
+    assert knobs[:, 1] == pytest.approx(b)
+    assert pred == pytest.approx(d_tgt)
+
+
+def test_oracle_is_never_worse_than_neutral_knobs():
+    """a = b = 1 is one of the choices the oracle has, so it can only do better."""
+    rng = np.random.default_rng(3)
+    d_src, d_tgt = rng.normal(size=(50, 20)), rng.normal(size=(50, 20))
+    offsets, scales = rng.normal(size=20), rng.uniform(0.2, 1.0, size=20)
+    mask = rng.random((50, 20)) > 0.1
+    pred, _ = oracle_knobs(offsets, scales, d_src, d_tgt, mask)
+    neutral = offsets + scales * d_src
+    err = lambda q: np.where(mask, (q - d_tgt) ** 2, 0).sum(axis=1)  # noqa: E731
+    assert (err(pred) <= err(neutral) + 1e-9).all()
