@@ -197,3 +197,87 @@ def test_result_aligns_with_a_replogle_style_screen(tmp_path):
     # Each perturbation's own target gene is masked on both sides.
     assert not al.target_gene_mask[0, list(al.genes).index("ENSG001")]
     assert not al.target_gene_mask[1, list(al.genes).index("ENSG002")]
+
+
+# Replogle-format labels: one profile per guide pair, ids read from the label.
+
+
+def labelled_cells(path):
+    rows = [
+        ("AAA", "1_AAA_P1_ENSG001", [10, 0, 0]),
+        ("AAA", "1_AAA_P1_ENSG001", [20, 0, 0]),
+        ("AAA", "2_AAA_P2_ENSG001", [0, 9, 0]),
+        ("FUSED", "3_FUSED_P1P2_nan", [1, 1, 1]),
+        ("control", "non-targeting", [2, 2, 2]),
+        ("control", "non-targeting", [4, 4, 4]),
+    ]
+    return write_cells(
+        path,
+        [(r[0], r[2]) for r in rows],
+        extra={
+            "gene_transcript": [r[1] for r in rows],
+            "guide_id": ["a1", "a1", "a2", "f", "g1", "g2"],
+        },
+    )
+
+
+def test_label_column_keeps_each_guide_pair_separate(tmp_path):
+    bulk, _ = pseudobulk_scperturb(
+        labelled_cells(tmp_path / "s.h5ad"), label_column="gene_transcript"
+    )
+    rows = {g: i for i, (t, g) in enumerate(zip(bulk.targets, bulk.guides, strict=True)) if t}
+    assert set(rows) == {"P1", "P2"}
+    assert bulk.log_expr[rows["P1"]] == pytest.approx(np.log1p([15.0, 0.0, 0.0]))
+    assert bulk.log_expr[rows["P2"]] == pytest.approx(np.log1p([0.0, 9.0, 0.0]))
+    assert bulk.n_cells[rows["P1"]] == 2
+
+
+def test_label_without_an_ensembl_id_gets_no_target(tmp_path):
+    bulk, rep = pseudobulk_scperturb(
+        labelled_cells(tmp_path / "s.h5ad"), label_column="gene_transcript"
+    )
+    assert rep.n_perturbations_mapped == 2
+    assert rep.n_perturbations_unmapped == 1
+    assert int(bulk.is_control.sum()) == 2
+
+
+def test_gene_ids_can_come_from_a_var_column(tmp_path):
+    p = tmp_path / "s.h5ad"
+    x = np.ones((2, 2), dtype=np.float32)
+    obs = pd.DataFrame({"perturbation": ["AAA", "control"]}, index=["c0", "c1"])
+    var = pd.DataFrame({"ensembl_id": ["ENSG001", "ENSG002"]}, index=["AAA", "BBB"])
+    ad.AnnData(X=x, obs=obs, var=var).write_h5ad(p)
+    bulk, _ = pseudobulk_scperturb(p, gene_column="ensembl_id")
+    assert list(bulk.genes) == ["ENSG001", "ENSG002"]
+
+
+def test_duplicated_gene_ids_are_refused(tmp_path):
+    p = tmp_path / "s.h5ad"
+    x = np.ones((2, 2), dtype=np.float32)
+    obs = pd.DataFrame({"perturbation": ["AAA", "control"]}, index=["c0", "c1"])
+    var = pd.DataFrame({"ensembl_id": ["ENSG001", "ENSG001"]}, index=["AAA", "BBB"])
+    ad.AnnData(X=x, obs=obs, var=var).write_h5ad(p)
+    with pytest.raises(ValueError, match="duplicated"):
+        pseudobulk_scperturb(p, gene_column="ensembl_id")
+
+
+def test_labelled_screen_matches_guide_pairs_with_replogle(tmp_path):
+    """With guides known on both sides, align compares the same pair."""
+    sc, _ = pseudobulk_scperturb(
+        labelled_cells(tmp_path / "s.h5ad"), label_column="gene_transcript"
+    )
+    x = np.array([[5, 5, 5], [6, 6, 6], [3, 3, 3], [3, 3, 3]], dtype=np.float32)
+    obs = pd.DataFrame(
+        {
+            "core_control": [False, False, True, True],
+            "num_cells_filtered": [10.0, 500.0, 80.0, 80.0],
+        },
+        index=["1_AAA_P1_ENSG001", "9_AAA_P3_ENSG001", "c_x_y_z", "d_x_y_z"],
+    )
+    rep_path = tmp_path / "rep.h5ad"
+    ad.AnnData(X=x, obs=obs, var=pd.DataFrame(index=GENES)).write_h5ad(rep_path)
+    from pertctx.deltas import load_pseudobulk
+
+    al = align(sc, load_pseudobulk(rep_path, "REP"))
+    assert al.targets == ["ENSG001"]
+    assert al.n_cells_b[0] == 10.0  # the shared P1 row, not the bigger P3 one

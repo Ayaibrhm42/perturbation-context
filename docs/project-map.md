@@ -28,6 +28,7 @@ Three questions, in order:
 | Replogle 2022 has no independent replicate experiments | only sequencing lanes (GEM groups), so any noise ceiling is optimistic | `docs/replicate-structure.md` |
 | HepG2 and Jurkat (Nadig 2025) metadata checked | same CRISPR library as Replogle; already filtered; raw counts; 2,053 perturbations in all four lines; HepG2 has few cells (median 45) | this map, below |
 | Guide pairs matched explicitly across lines | changed 56 rows; results move by 0.5 points or less | `src/pertctx/deltas.py` |
+| HepG2 and Jurkat pseudobulked in Replogle's format | one profile per guide pair (2,549) and per control guide (130); Ensembl gene ids; all six pairs of lines align with the same guide pair on both sides; HepG2's noise floor is about 4x K562's, mostly because its controls average 37 cells, not 105 | `scripts/pseudobulk_nadig.py` |
 
 ### Measurement (K562 and RPE1)
 
@@ -63,9 +64,7 @@ Details in `docs/baselines.md`.
 
 ### A. Before running HepG2 and Jurkat (must)
 
-1. **Fix the HepG2/Jurkat loader.** One profile per guide pair, as Replogle
-   does, instead of pooling them; Ensembl gene ids from the file's own
-   `ensembl_id` column; drop the three fused genes with no id.
+1. ~~Fix the HepG2/Jurkat loader.~~ Done, see above.
 2. **Decide the cleaning rules and write them down.** Minimum cells per
    perturbation, and dropping knockdowns that did not lower their own target.
    Measure knockdown efficiency, since these files do not record it.

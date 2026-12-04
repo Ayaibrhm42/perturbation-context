@@ -17,6 +17,15 @@ Perturbation ids are mapped to Ensembl gene ids, because scPerturb labels
 perturbations by gene symbol while Replogle's pseudobulk labels them by
 Ensembl id, and `align` matches on the id string.
 
+Screens from the Replogle/Nadig library carry a Replogle-format label per cell
+(`gene_transcript`, e.g. 4360_KIAA1143_P1P2_ENSG00000163807). Passing
+`label_column` groups perturbed cells by that label instead of by gene, which
+keeps each guide pair its own profile exactly as Replogle's pseudobulk does,
+and reads the Ensembl id and guide pair from the label with the same parser.
+Pooling a gene's guide pairs would mix reagents that can differ in how well
+they knock the gene down. `gene_column` takes gene ids from a var column
+when the var index holds symbols.
+
 Cells are read in chunks so a 1.3 GB file does not have to be held in memory
 as a dense array.
 """
@@ -27,7 +36,7 @@ import anndata as ad
 import numpy as np
 import scipy.sparse as sp
 
-from pertctx.deltas import Pseudobulk
+from pertctx.deltas import Pseudobulk, guide_of, target_of
 
 CONTROL_LABELS = {"control", "non-targeting", "nontargeting", "ntc", "unperturbed"}
 GUIDE_COLUMNS = ("guide_id", "sgRNA", "guide", "grna", "sgrna_id")
@@ -87,7 +96,15 @@ def _control_groups(obs, is_control, group_cells, seed):
     )
 
 
-def pseudobulk_scperturb(path, name=None, symbol_map=None, group_cells=100, seed=0):
+def pseudobulk_scperturb(
+    path,
+    name=None,
+    symbol_map=None,
+    group_cells=100,
+    seed=0,
+    label_column=None,
+    gene_column=None,
+):
     """Mean counts per cell per perturbation, as a `Pseudobulk`.
 
     symbol_map turns a perturbation's gene symbol into the Ensembl id that
@@ -111,7 +128,12 @@ def pseudobulk_scperturb(path, name=None, symbol_map=None, group_cells=100, seed
         single = np.array(["_" not in p for p in perts]) | is_control
     dropped = int((~single).sum())
 
-    group = np.array(perts, dtype=object)
+    if label_column is not None:
+        if label_column not in obs.columns:
+            raise ValueError(f"{path} has no obs[{label_column!r}]")
+        group = np.array(obs[label_column].to_numpy().astype(str), dtype=object)
+    else:
+        group = np.array(perts, dtype=object)
     control_ids, grouping = _control_groups(obs, is_control, group_cells, seed)
     group[is_control] = control_ids
     group[~single] = None
@@ -146,11 +168,22 @@ def pseudobulk_scperturb(path, name=None, symbol_map=None, group_cells=100, seed
 
     control_rows = np.array([n in control_names for n in names])
 
-    smap = symbol_map or {}
-    targets = np.array(
-        [None if control_rows[i] else smap.get(names[i]) for i in range(len(names))],
-        dtype=object,
-    )
+    if label_column is not None:
+        targets = np.array(
+            [None if control_rows[i] else target_of(names[i]) for i in range(len(names))],
+            dtype=object,
+        )
+        guides = np.array(
+            [None if control_rows[i] else guide_of(names[i]) for i in range(len(names))],
+            dtype=object,
+        )
+    else:
+        smap = symbol_map or {}
+        targets = np.array(
+            [None if control_rows[i] else smap.get(names[i]) for i in range(len(names))],
+            dtype=object,
+        )
+        guides = None
     mapped = sum(1 for i, t in enumerate(targets) if t)
     unmapped = int((~control_rows).sum()) - mapped
 
@@ -171,6 +204,21 @@ def pseudobulk_scperturb(path, name=None, symbol_map=None, group_cells=100, seed
         is_control=control_rows,
         targets=targets,
         n_cells=counts,
-        genes=np.asarray(handle.var.index.astype(str)),
+        genes=_gene_ids(handle.var, gene_column),
+        guides=guides,
+        labels=np.array(names, dtype=object),
     )
     return bulk, report
+
+
+def _gene_ids(var, gene_column):
+    """Gene ids for the columns: the var index, or a var column if named.
+
+    Refuses duplicated ids, since `align` would silently keep only one of them.
+    """
+    ids = var.index.astype(str) if gene_column is None else var[gene_column].astype(str)
+    ids = np.asarray(ids)
+    uniq, counts = np.unique(ids, return_counts=True)
+    if (counts > 1).any():
+        raise ValueError(f"duplicated gene ids, e.g. {list(uniq[counts > 1][:3])}")
+    return ids

@@ -25,6 +25,7 @@ class Pseudobulk:
     n_cells: np.ndarray  # cells behind each pseudobulk profile
     genes: np.ndarray  # var index (Ensembl ids)
     guides: np.ndarray = None  # guide-pair tag per obs (P1, P2, P1P2, ...), if known
+    labels: np.ndarray = None  # profile name per obs, if built here rather than read
 
 
 def target_of(obs_name):
