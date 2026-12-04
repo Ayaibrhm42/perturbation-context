@@ -58,6 +58,16 @@ replogle2022_supp_table_12:
   source: PMC9380471 (author manuscript NIHMS1812939), supplementary file 12
   citation: Replogle et al. 2022, Cell 185(14):2559-2575
 
+horlbeck2016_k562_crispri_gene_growth:
+  # eLife publishes no MD5; md5 is the S3 ETag the eLife CDN serves for this
+  # single-part object (checked 4 Dec 2026), size its Content-Length.
+  url: https://cdn.elifesciences.org/articles/19760/elife-19760-supp8-v2.xlsx
+  filename: horlbeck2016/elife-19760-supp8-v2.xlsx
+  size_bytes: 4718285
+  md5: "dd33bea0b7fc8fb0385300f6cefcd3fb"
+  source: eLife 5:e19760, supplementary file 8 (gene growth phenotypes, hCRISPRi-v2, K562), CC BY 4.0
+  citation: Horlbeck et al. 2016, eLife 5:e19760, doi:10.7554/eLife.19760
+
 norman2019_gears:
   # GEARS-processed Norman 2019 (log-normalised, not raw counts); unzip after download
   url: https://dataverse.harvard.edu/api/access/datafile/6154020

@@ -4,7 +4,7 @@ Pre-registered in docs/predictions-same-stock.md (committed before the growth
 data was fetched). Partial Spearman of response size with each essentiality
 score, controlling for the DepMap all-line average:
 
-  P_growth  Replogle 2022 K562 CRISPRi growth phenotype (gamma)   primary
+  P_growth  K562 CRISPRi growth phenotype (gamma)                primary
   P_depmap  DepMap K562 Chronos, on the same genes                 comparator
   P_rpe1    DepMap RPE1 (RPE1-ss clones)                           positive control
 
@@ -12,11 +12,13 @@ score, controlling for the DepMap all-line average:
 and P_depmap so their difference is paired. Without the growth table, only
 the positive control runs.
 
-The growth table is Replogle et al. 2022 supplementary file 11 or 12
-(configs/data_sources.yaml), placed by hand and checked with
-`pertctx data verify`. GAMMA_TABLE says which file, sheet and columns hold
-gene-level K562 gamma. It is filled in after opening the file, and before
-any gamma value is correlated with anything.
+Gamma comes from Horlbeck et al. 2016, eLife supplementary file 8
+(Amendment 1 of the pre-registration: Replogle 2022 publish no growth
+file). It is one row per gene, already at the transcription start site
+Horlbeck chose. The value used is the replicate average of the "average
+phenotype of strongest 3" sgRNAs. GAMMA_TABLE was filled in after opening
+the file's header, and before any gamma value was correlated with
+anything.
 
 Usage:
     python scripts/check_same_stock.py
@@ -47,9 +49,10 @@ from pertctx.programs import symbol_to_ensembl  # noqa: E402
 from pertctx.qc import clean  # noqa: E402
 
 N_BOOT = 2000
-# Filled in after opening the table: source name, sheet, gene column, gamma
-# column, and whether rows are guides (averaged per gene) or genes.
-GAMMA_TABLE = None
+GAMMA_TABLE = {
+    "source": "horlbeck2016_k562_crispri_gene_growth",
+    "gamma": ("ave_Rep1_Rep2", "average phenotype of strongest 3"),
+}
 
 
 def interval(values):
@@ -63,9 +66,11 @@ def load_gamma(data_dir):
         return None
     src = load_sources()[GAMMA_TABLE["source"]]
     path = verify(src, data_dir)
-    t = pd.read_excel(path, sheet_name=GAMMA_TABLE["sheet"])
-    g = t[[GAMMA_TABLE["gene"], GAMMA_TABLE["gamma"]]].dropna()
-    return g.groupby(GAMMA_TABLE["gene"])[GAMMA_TABLE["gamma"]].mean()
+    t = pd.read_excel(path, header=[0, 1])
+    gamma = pd.Series(t[GAMMA_TABLE["gamma"]].to_numpy(float), index=t.iloc[:, 0].astype(str))
+    if not gamma.index.is_unique:
+        raise ValueError("expected one row per gene")
+    return gamma.dropna()
 
 
 def main():
