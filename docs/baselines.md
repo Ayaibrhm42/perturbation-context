@@ -304,3 +304,54 @@ Two risks this check cannot see:
 - **Reuse of the test perturbations.** M0-M3 and the weighting runs were all
   scored on the same test thirds, and choices were made after seeing them.
   HepG2 and Jurkat have not been looked at, so they are a clean test.
+
+## Related perturbations on both sides of the split
+
+The first risk above, measured. Perturbations are grouped by shared protein
+complex, using the EMBL-EBI Complex Portal (release 2026-11-20, human,
+`complextab/9606.tsv`; Balu et al. 2025, Nucleic Acids Res 53(D1):D644-D650,
+doi:10.1093/nar/gkae1085). Participants are mapped from UniProt to Ensembl
+through DepMap's Gene.csv. Two perturbations share a group if any chain of
+complexes links them, so a subunit shared by two complexes joins both.
+
+Of the 2,055 K562/RPE1 perturbations, 1,129 share a complex with at least one
+other; there are 1,089 groups. The largest has 244 perturbations (12%,
+spanning 181 complexes: MYC/MAX, RB1-E2F, chromatin remodellers and others),
+then 54, 38, 37, 33. With random splits, 84% of test perturbations that
+belong to a complex have a partner in the fit set.
+
+Grouped splits keep every group on one side: groups are placed largest first
+into whichever third is smallest, and the thirds are then assigned to fit,
+validate and test at random. Everything else is as in `fit_transfer.py`, same
+five seeds. Reproduce with
+
+```
+python scripts/check_leakage.py \
+  data/raw/replogle2022/K562_essential_raw_bulk_01.h5ad \
+  data/raw/replogle2022/rpe1_raw_bulk_01.h5ad
+```
+
+% error removed vs zero on the test third, mean over seeds 0-4:
+
+| | | random | grouped | drop |
+|---|---|---|---|---|
+| K562 -> RPE1 | M1b | 31.8 | 30.4 | 1.5 |
+| | M3 line | 37.3 | 35.5 | 1.8 |
+| | M3 all-line | 36.2 | 34.2 | 2.0 |
+| RPE1 -> K562 | M1b | 16.3 | 14.4 | 1.9 |
+| | M3 line | 17.2 | 15.1 | 2.1 |
+| | M3 all-line | 17.2 | 15.0 | 2.2 |
+
+On test perturbations that belong to a complex the drop is 2.5-2.9 points; on
+those that do not it is -0.9 to +1.8. So the leakage is real and confined
+mostly to where it should be, but small: about 2 points out of 15-37.
+
+What does not change: M3 still beats M1b in both directions under grouped
+splits (by 5.1 and 0.7 points, against 5.5 and 0.9 with random splits), and
+the line-specific knob still beats the all-line one into RPE1 (by 1.3 points,
+against 1.1). Grouped scores vary more from seed to seed (e.g. M1b K562 ->
+RPE1 26.4-32.0, against 30.7-33.0), mostly depending on which third the
+244-perturbation group lands in.
+
+Every earlier number in this file used random splits and is about 2 points
+high as a measure of transfer to genuinely new perturbations.

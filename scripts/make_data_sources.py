@@ -6,6 +6,7 @@ If any source cannot be reached after retries, the script exits with an error
 and leaves the existing manifest untouched, so a partial manifest is never written.
 """
 
+import hashlib
 import json
 import sys
 import time
@@ -137,6 +138,28 @@ for fname, key, note in [
   md5: "{f["computed_md5"] or f["supplied_md5"]}"
   source: figshare article 27993248 (doi:{dm["doi"]}), {dm["license"]["name"]}
   citation: {dm["title"]}, Broad Institute DepMap (doi:{dm["doi"]})""")
+
+# EMBL-EBI Complex Portal, a dated release rather than "current", which moves.
+# The release publishes SHA256 sums, not MD5: the file is fetched once, checked
+# against the release's own SHA256, and its MD5 recorded for the downloader.
+CP_RELEASE = "2026-11-20"
+CP_BASE = f"https://ftp.ebi.ac.uk/pub/databases/intact/complex/{CP_RELEASE}"
+CP_FILE = "complextab/9606.tsv"
+sums = dict(
+    reversed(line.split(None, 1)) for line in get(f"{CP_BASE}/SHA256SUMS").splitlines() if line
+)
+cp_bytes = _open(urllib.request.Request(f"{CP_BASE}/{CP_FILE}", headers=UA)).read()
+if hashlib.sha256(cp_bytes).hexdigest() != sums[CP_FILE].strip():
+    raise SystemExit(f"Complex Portal {CP_FILE}: SHA256 does not match the release's SHA256SUMS")
+out.append(f"""complex_portal_human:
+  # curated human protein complexes; MD5 computed after verifying the release SHA256
+  url: {CP_BASE}/{CP_FILE}
+  filename: complex_portal_{CP_RELEASE}/9606.tsv
+  size_bytes: {len(cp_bytes)}
+  md5: "{hashlib.md5(cp_bytes, usedforsecurity=False).hexdigest()}"
+  source: EMBL-EBI Complex Portal release {CP_RELEASE} (sha256 {sums[CP_FILE].strip()})
+  # licence not stated in the release folder or readable from the site; check before redistributing
+  citation: Balu et al. 2025, Nucleic Acids Res 53(D1):D644-D650 (doi:10.1093/nar/gkae1085)""")
 
 header = """# Every external data file the project downloads.
 #

@@ -98,3 +98,13 @@ depmap_24q4_gene:
   md5: "ec139ccb21b8ccb0714f21bdcc6f4137"
   source: figshare article 27993248 (doi:10.25452/figshare.plus.27993248.v1), CC BY 4.0
   citation: DepMap 24Q4 Public, Broad Institute DepMap (doi:10.25452/figshare.plus.27993248.v1)
+
+complex_portal_human:
+  # curated human protein complexes; MD5 computed after verifying the release SHA256
+  url: https://ftp.ebi.ac.uk/pub/databases/intact/complex/2026-11-20/complextab/9606.tsv
+  filename: complex_portal_2026-11-20/9606.tsv
+  size_bytes: 5362905
+  md5: "9998d50506c83e4e423d02873eb59ad3"
+  source: EMBL-EBI Complex Portal release 2026-11-20 (sha256 f9e977e0cce4f518de066eb267c70cabc2f8c1e659cfc1c164fbee41d4380d53)
+  # licence not stated in the release folder or readable from the site; check before redistributing
+  citation: Balu et al. 2025, Nucleic Acids Res 53(D1):D644-D650 (doi:10.1093/nar/gkae1085)

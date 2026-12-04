@@ -23,7 +23,7 @@ Three questions, in order:
 
 | | finding | where |
 |---|---|---|
-| Every data file pinned to its source with size and checksum | 11 sources, generated from each source's API, never typed | `configs/data_sources.yaml`, `scripts/make_data_sources.py` |
+| Every data file pinned to its source with size and checksum | 12 sources, generated from each source's API, never typed | `configs/data_sources.yaml`, `scripts/make_data_sources.py` |
 | Downloads resume after a dropped connection | needed for the 1.3 GB Jurkat file | `src/pertctx/data/download.py` |
 | Replogle 2022 has no independent replicate experiments | only sequencing lanes (GEM groups), so any noise ceiling is optimistic | `docs/replicate-structure.md` |
 | HepG2 and Jurkat (Nadig 2025) metadata checked | same CRISPR library as Replogle; already filtered; raw counts; 2,053 perturbations in all four lines; HepG2 has few cells (median 45) | this map, below |
@@ -56,6 +56,7 @@ Details in `docs/baselines.md`.
 |---|---|---|
 | Weighting by measurement quality | makes things worse | `docs/baselines.md` |
 | Overfitting | none: training and test scores match; more data does not help, so the models are too simple, not overfit | same |
+| Leakage from related perturbations | complexes split across fit and test inflate scores by about 2 points; conclusions unchanged | `docs/baselines.md` |
 | Perfect-knob test | knobs could reach 55% and 44%; DepMap sets them well only when predicting RPE1 | `docs/predictions-p53.md` |
 | p53 status from DepMap | working in RPE1 and HepG2, absent in K562 and Jurkat | `scripts/p53_status.py` |
 | Predictions written down before the four-line run | three tests with pass/fail rules | `docs/predictions-p53.md` |
@@ -73,8 +74,10 @@ Details in `docs/baselines.md`.
    as a share of the perfect-knob gap; compare p53 targets with five other
    Hallmark stress and division programs. Amendment 2 in
    `docs/predictions-p53.md`; perfect knobs in `pertctx.transfer.oracle_knobs`.
-4. **Leakage check.** Keep perturbations from the same protein complex
-   (CORUM) on one side of the split and see how far M1b and M3 drop.
+4. ~~Leakage check.~~ Done: keeping each protein complex (EMBL-EBI Complex
+   Portal) on one side of the split lowers every score by about 2 points;
+   M3 still beats M1b and the model order is unchanged. `docs/baselines.md`,
+   `scripts/check_leakage.py`, `src/pertctx/complexes.py`.
 
 ### B. The four-line run
 
