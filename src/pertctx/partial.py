@@ -11,18 +11,23 @@ import numpy as np
 from scipy.stats import rankdata
 
 
-def _residual(r, rz):
-    zc = rz - rz.mean()
-    rc = r - r.mean()
-    return rc - zc * (zc @ rc) / (zc @ zc)
+def _residual(r, design):
+    coef, *_ = np.linalg.lstsq(design, r, rcond=None)
+    return r - design @ coef
 
 
 def partial_spearman(x, y, z):
-    """Spearman correlation of x and y controlling for z; NaN rows dropped."""
-    x, y, z = (np.asarray(a, float) for a in (x, y, z))
-    ok = np.isfinite(x) & np.isfinite(y) & np.isfinite(z)
-    rz = rankdata(z[ok])
-    ex, ey = _residual(rankdata(x[ok]), rz), _residual(rankdata(y[ok]), rz)
+    """Spearman correlation of x and y controlling for z; NaN rows dropped.
+
+    z is one variable (shape n) or several (shape n x k); each is ranked.
+    """
+    x, y = np.asarray(x, float), np.asarray(y, float)
+    z = np.asarray(z, float).reshape(len(x), -1)
+    ok = np.isfinite(x) & np.isfinite(y) & np.all(np.isfinite(z), axis=1)
+    rz = np.apply_along_axis(rankdata, 0, z[ok])
+    design = np.column_stack([np.ones(ok.sum()), rz])
+    ex = _residual(rankdata(x[ok]), design)
+    ey = _residual(rankdata(y[ok]), design)
     return float(ex @ ey / np.sqrt((ex @ ex) * (ey @ ey)))
 
 

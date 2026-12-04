@@ -138,3 +138,24 @@ gene, for different transcription start sites, the value for the start site
 with the strongest knockdown phenotype is used. If that cannot be
 identified, the mean over start sites is used. The column chosen is recorded
 in `scripts/check_same_stock.py` before any correlation is run.
+
+## Follow-up (exploratory; rule written before running)
+
+The main test supported A (result in `docs/four-line-results.md`). One
+alternative it does not rule out: Horlbeck's library and Replogle's share
+guide designs. A gene knocked down well could show both a stronger growth
+phenotype and a bigger transcriptional response, whatever K562's biology.
+
+**Check:** repeat P_growth, now controlling for both the all-line average
+and knockdown strength. Knockdown strength is the fraction of the target's
+own mRNA left in the Perturb-seq profile, expm1(perturbed) / expm1(control
+mean) at the target gene, so it comes from the same data. It is computed
+only where the target is expressed above the expression cut. Same
+bootstrap.
+
+**Reading rule:**
+
+- *Knockdown does not explain it* if the interval stays below zero and the
+  value keeps at least half its size (−0.265 or stronger).
+- *Knockdown explains it* if the interval includes zero.
+- *Partly* if neither of the above holds.

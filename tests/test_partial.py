@@ -44,3 +44,12 @@ def test_bootstrap_is_paired_across_predictors():
     out = boot_partial(x, [y, y], z, n_boot=50, seed=0)
     assert out.shape == (50, 2)
     assert np.array_equal(out[:, 0], out[:, 1])
+
+
+def test_controls_for_several_variables_at_once():
+    rng = np.random.default_rng(4)
+    z1, z2 = rng.normal(size=N), rng.normal(size=N)
+    x = z1 + z2 + 0.5 * rng.normal(size=N)
+    y = z1 - z2 + 0.5 * rng.normal(size=N)
+    assert abs(partial_spearman(x, y, z1)) > 0.3  # z2 still links them
+    assert abs(partial_spearman(x, y, np.column_stack([z1, z2]))) < 0.06
