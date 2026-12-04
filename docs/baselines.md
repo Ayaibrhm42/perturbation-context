@@ -257,3 +257,39 @@ directly, so the four-line comparison can tell these apart.
 perturbations, so they are not independent experiments; they show the result
 is not one lucky split, not that it generalises. The quartiles have 165
 perturbations each.
+
+## Overfitting or too simple?
+
+Added 4 December 2026. Reproduce with `scripts/check_bias_variance.py`;
+output in `results/bias_variance_k562_rpe1.txt`.
+
+A model that memorises noise (high variance) scores much better on the
+perturbations it was fitted on than on new ones. A model that is too simple
+(high bias) scores about the same on both, and more training data does not
+help it. Fitting M1b and M3 on 25%, 50% and all of the fit third, three splits:
+
+| | training perturbations | M3 on training | M3 on test |
+|---|---|---|---|
+| K562 -> RPE1 | 171 | 37.5-40.3% | 35.8-38.2% |
+| | 685 | 36.9-38.6% | 36.4-38.5% |
+| RPE1 -> K562 | 171 | 18.6-22.2% | 15.3-16.9% |
+| | 685 | 16.4-18.8% | 17.0-17.8% |
+
+K562 -> RPE1 shows almost no gap between training and test, and four times the
+training data leaves the test score where it was. RPE1 -> K562 has a gap of up
+to 7 points at 171 perturbations that closes by 685, and the shrinkage chosen
+on validation is correspondingly stronger at the small sizes. So at full size
+neither model is overfitting. Both are limited by their form: more
+perturbations of the same kind would not help, and new information about each
+perturbation (as DepMap was) is what moves the score.
+
+Two risks this check cannot see:
+
+- **Related perturbations on both sides of the split.** Knockdowns of
+  subunits of the same complex give similar responses. If some are fitted and
+  others tested, the test is easier than "unseen perturbation" implies, for
+  every model. Splitting by complex would measure how much this inflates the
+  numbers.
+- **Reuse of the test perturbations.** M0-M3 and the weighting runs were all
+  scored on the same test thirds, and choices were made after seeing them.
+  HepG2 and Jurkat have not been looked at, so they are a clean test.
