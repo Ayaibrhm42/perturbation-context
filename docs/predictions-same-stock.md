@@ -159,3 +159,21 @@ bootstrap.
   value keeps at least half its size (−0.265 or stronger).
 - *Knockdown explains it* if the interval includes zero.
 - *Partly* if neither of the above holds.
+
+## Second follow-up (exploratory; rule written before running): is it K562-specific?
+
+If Horlbeck's K562 gamma predicts response size just as well in the *other*
+lines, the match is not about K562's own biology. It would instead mean that
+a CRISPRi growth screen measures general essentiality better than DepMap's
+average does.
+
+**Check:** the same partial Spearman, of each other line's response size
+with *K562* gamma, controlling for the all-line average. This is run on
+RPE1, HepG2 and Jurkat, each on its own screen, with the same bootstrap.
+
+**Reading rule, per line**, against P_growth = −0.531:
+
+- *K562-specific* if the value is weaker than −0.133 (under a quarter of
+  P_growth).
+- *Largely general* if the value is −0.265 or stronger (at least half).
+- *Mixed* otherwise.
