@@ -184,3 +184,31 @@ so noise is probably underestimated) applies to all rows.
 - **p53 or lineage** for Predictions 3 and 3b still needs a line where the
   two disagree (`docs/project-map.md`, part C).
 - These follow-ups are exploratory and will be labelled as such.
+
+## Exploratory test: is the one-way knob about how many screens are averaged?
+
+Written 4 December 2026 before running. Exploratory: the idea came from the
+results above, so it is not a confirmatory test, but the expectation and the
+reading rule are fixed here first.
+
+**Idea.** RPE1's DepMap score averages five screens (RPE1-ss6, ss48, ss51,
+ss77, ss119; whole-genome agreement between them r = 0.87-0.93); the other
+lines have one each. Averaging cancels screen noise, which could be why the
+line-specific knob helps only into RPE1.
+
+**Test.** For the three directions into RPE1 (K562, Jurkat, HepG2 -> RPE1),
+refit M3 with the line-specific knob built from each single clone in turn,
+instead of the mean of five. Everything else as in the main version: cleaning
+rules, random splits, seeds 0-4, same grids. L is computed as before on the
+most-different quarter, which is now cut using the single-clone scores.
+
+**Reading rule.**
+- Noise explanation supported if L with one clone, averaged over the five
+  clones and the three directions, is at most half of L with the five-clone
+  mean.
+- RPE1-specific biology supported if it stays at +2 points or more.
+- In between: partly both.
+
+A caveat fixed in advance: the five clones are separate single-cell-derived
+lines, not repeat screens of one line, so averaging them removes biological
+clone-to-clone variation as well as technical noise.
