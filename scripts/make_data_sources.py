@@ -122,6 +122,11 @@ dm_files = {f["name"]: f for f in dm["files"]}
 for fname, key, note in [
     ("CRISPRGeneEffect.csv", "depmap_24q4_crispr_gene_effect", "Chronos gene effect scores"),
     ("Model.csv", "depmap_24q4_model", "cell line metadata (maps ACH- IDs to names)"),
+    (
+        "Gene.csv",
+        "depmap_24q4_gene",
+        "gene table (Ensembl -> Entrez ids in score headers)",
+    ),
 ]:
     f = dm_files[fname]
     out.append(f"""{key}:

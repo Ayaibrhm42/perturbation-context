@@ -89,3 +89,12 @@ depmap_24q4_model:
   md5: "675210d17675f3517b0ce39a3c274f16"
   source: figshare article 27993248 (doi:10.25452/figshare.plus.27993248.v1), CC BY 4.0
   citation: DepMap 24Q4 Public, Broad Institute DepMap (doi:10.25452/figshare.plus.27993248.v1)
+
+depmap_24q4_gene:
+  # gene table (Ensembl -> Entrez ids in score headers)
+  url: https://ndownloader.figshare.com/files/51065183
+  filename: depmap_24q4/Gene.csv
+  size_bytes: 16564061
+  md5: "ec139ccb21b8ccb0714f21bdcc6f4137"
+  source: figshare article 27993248 (doi:10.25452/figshare.plus.27993248.v1), CC BY 4.0
+  citation: DepMap 24Q4 Public, Broad Institute DepMap (doi:10.25452/figshare.plus.27993248.v1)
