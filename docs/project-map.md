@@ -65,9 +65,10 @@ Details in `docs/baselines.md`.
 ### A. Before running HepG2 and Jurkat (must)
 
 1. ~~Fix the HepG2/Jurkat loader.~~ Done, see above.
-2. **Decide the cleaning rules and write them down.** Minimum cells per
-   perturbation, and dropping knockdowns that did not lower their own target.
-   Measure knockdown efficiency, since these files do not record it.
+2. ~~Decide the cleaning rules and write them down.~~ Done: drop knockdowns
+   that leave half or more of their target (7-13% of those measurable), plus
+   two sensitivity versions. Amendment 1 in `docs/predictions-p53.md`,
+   `src/pertctx/qc.py`. Keeps 1,798-2,225 perturbations per pair of lines.
 3. **Add Gemini's two stricter checks to the predictions,** before looking:
    score the DepMap knob as a share of the perfect-knob gap, not raw points;
    compare p53 target genes with other "sick cell" gene sets (cell division,

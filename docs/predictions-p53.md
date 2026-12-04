@@ -122,3 +122,40 @@ before, though never this way.
 - 1 refuted: the one-way result was specific to K562 and RPE1.
 
 All outcomes will be reported, including refutations.
+
+## Amendment 1: cleaning rules (4 December 2026)
+
+Written before any HepG2 or Jurkat response has been looked at. To decide
+them, only two things were inspected in all four lines: each knockdown's
+effect on its own target gene, which every analysis masks out, and cell
+counts.
+
+**How well knockdowns worked.** Remaining fraction = the target gene's mean
+count in the perturbation profile divided by its mean over control profiles.
+For K562 this matches Replogle's published `fold_expr` at r = 0.992 (median
+difference 0.008), so the measurement is sound.
+
+| line | target measured | remaining, median | half or more left | 80% or more left |
+|---|---|---|---|---|
+| K562 | 1,970 of 2,176 (91%) | 0.17 | 208 | 84 |
+| RPE1 | 2,242 of 2,544 (88%) | 0.10 | 170 | 68 |
+| HepG2 | 2,303 of 2,544 (91%) | 0.11 | 201 | 82 |
+| Jurkat | 2,293 of 2,544 (90%) | 0.13 | 304 | 126 |
+
+Targets not measured are genes below the files' expression cut.
+
+**Rules, applied to all four lines the same way:**
+
+1. A perturbation profile is dropped if its target gene is measured and half
+   or more of it remains. It did not happen, so it cannot show what happens.
+2. Profiles whose target is not measured are kept, since most measured
+   knockdowns work (87-92% leave less than half).
+3. The rule is applied before guide pairs are matched, so a gene whose P1
+   pair failed but P2 worked is compared using P2.
+4. No minimum cell count in the main analysis, as in every K562/RPE1 result
+   so far; noise is handled by the measured noise floors.
+5. Two sensitivity analyses are reported alongside every prediction: without
+   rule 1, and requiring at least 25 cells in both lines. A conclusion that
+   only holds in one of the three is reported as fragile.
+6. K562 <-> RPE1 is rerun under these rules so all 12 directions are
+   comparable; its earlier numbers stay in `docs/baselines.md`.
