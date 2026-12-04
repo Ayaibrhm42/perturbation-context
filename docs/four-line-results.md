@@ -470,3 +470,24 @@ text and arXiv:
 - A preprint on "escaping" cells diluting responses unequally across cell
   types, cited by an assistant as a ResearchGate preprint from October 2026,
   could not be found in Europe PMC and is not relied on.
+
+### Does HepG2's low cell count weaken the match? (written before running)
+
+**Main check.** Add HepG2-level noise to RPE1, exactly as in the knob noise
+test (per perturbation and gene, Gaussian, variance = how much noisier
+HepG2's profile is), then recompute RPE1's Spearman(response size,
+residual). Size is corrected for each profile's total expected noise, RPE1's
+own plus the added part. Clean and noisy RPE1 use the same perturbations
+(those measured in both RPE1 and HepG2) and genes; three noise draws.
+
+Reading rule, with ρ_clean and ρ_noisy as RPE1's values:
+- Noise explains HepG2's weak match if |ρ_noisy| is at most half of
+  |ρ_clean|.
+- Noise is not the explanation if |ρ_noisy| is at least two thirds of
+  |ρ_clean|.
+- In between: partly.
+
+**Side check, not decisive.** Within HepG2, the same correlation on
+perturbations with at least 70 cells (RPE1's median). Knocking down an
+essential gene kills cells, so this subset leans toward less essential
+genes; it is reported but not read against a rule.
