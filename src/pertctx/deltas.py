@@ -24,12 +24,24 @@ class Pseudobulk:
     targets: np.ndarray  # perturbed gene id per obs, None for unparsed
     n_cells: np.ndarray  # cells behind each pseudobulk profile
     genes: np.ndarray  # var index (Ensembl ids)
+    guides: np.ndarray = None  # guide-pair tag per obs (P1, P2, P1P2, ...), if known
 
 
 def target_of(obs_name):
     """Trailing Ensembl id of an obs label, e.g. 10023_ZC3H18_P1P2_ENSG00000158545."""
     last = str(obs_name).rsplit("_", 1)[-1]
     return last if last.startswith("ENSG") else None
+
+
+def guide_of(obs_name):
+    """Guide-pair tag of an obs label: P1P2 in 10023_ZC3H18_P1P2_ENSG00000158545.
+
+    Genes with more than one transcription start site were targeted by a
+    separate guide pair per start site (P1, P2) or one covering both (P1P2),
+    and each is its own row.
+    """
+    parts = str(obs_name).rsplit("_", 2)
+    return parts[1] if len(parts) == 3 and target_of(obs_name) else None
 
 
 def load_pseudobulk(path, name=None):
@@ -42,6 +54,7 @@ def load_pseudobulk(path, name=None):
         targets=np.array([target_of(i) for i in a.obs.index], dtype=object),
         n_cells=a.obs["num_cells_filtered"].to_numpy(dtype=np.float64),
         genes=np.asarray(a.var.index),
+        guides=np.array([guide_of(i) for i in a.obs.index], dtype=object),
     )
 
 
@@ -61,6 +74,7 @@ class AlignedDeltas:
     noise_var_a: float
     noise_var_b: float
     target_gene_mask: np.ndarray  # False at each perturbation's own target
+    n_unmatched_guides: int = 0  # targets compared with different guide pairs
 
     @property
     def expressed(self):
@@ -95,6 +109,53 @@ def _mean_ignoring_nan(*values):
     return float(np.mean(finite)) if finite else float("nan")
 
 
+def _rows_by_target(p):
+    out = {}
+    for i, t in enumerate(p.targets):
+        if t and not p.is_control[i]:
+            out.setdefault(t, []).append(i)
+    return out
+
+
+def _guide(p, i):
+    return None if p.guides is None else p.guides[i]
+
+
+def match_rows(a, b):
+    """One row per shared target in each line, using the same guide pair in both.
+
+    A gene targeted by several guide pairs has several rows. Comparing one
+    line's P1 row with the other's P2 row would compare different reagents,
+    so the pair must be one both lines have. Among those, the pair whose
+    weaker-measured line has the most cells is used, so neither side is the
+    noisy one. Without guide information the row with the most cells is used.
+
+    Returns (targets, rows_a, rows_b, n_unmatched), where n_unmatched counts
+    targets where both lines record guides but share none.
+    """
+    ra, rb = _rows_by_target(a), _rows_by_target(b)
+    targets = sorted(set(ra) & set(rb))
+    rows_a, rows_b, unmatched = [], [], 0
+    for t in targets:
+        best_a, best_b = {}, {}
+        for p, rows, best in ((a, ra[t], best_a), (b, rb[t], best_b)):
+            for i in rows:
+                g = _guide(p, i)
+                if g is not None and (g not in best or p.n_cells[i] > p.n_cells[best[g]]):
+                    best[g] = i
+        common = sorted(set(best_a) & set(best_b))
+        if common:
+            g = max(common, key=lambda g: min(a.n_cells[best_a[g]], b.n_cells[best_b[g]]))
+            ia, ib = best_a[g], best_b[g]
+        else:
+            unmatched += bool(best_a and best_b)
+            ia = max(ra[t], key=lambda i: a.n_cells[i])
+            ib = max(rb[t], key=lambda i: b.n_cells[i])
+        rows_a.append(ia)
+        rows_b.append(ib)
+    return targets, np.array(rows_a, dtype=int), np.array(rows_b, dtype=int), unmatched
+
+
 def align(a: Pseudobulk, b: Pseudobulk) -> AlignedDeltas:
     genes = np.array(sorted(set(a.genes) & set(b.genes)))
     idx_a = {g: i for i, g in enumerate(a.genes)}
@@ -108,11 +169,7 @@ def align(a: Pseudobulk, b: Pseudobulk) -> AlignedDeltas:
     v_a = _control_noise(a.log_expr, a.is_control, cols_a, base_a)
     v_b = _control_noise(b.log_expr, b.is_control, cols_b, base_b)
 
-    rows_of_a = {t: i for i, t in enumerate(a.targets) if t and not a.is_control[i]}
-    rows_of_b = {t: i for i, t in enumerate(b.targets) if t and not b.is_control[i]}
-    targets = sorted(set(rows_of_a) & set(rows_of_b))
-    rows_a = np.array([rows_of_a[t] for t in targets])
-    rows_b = np.array([rows_of_b[t] for t in targets])
+    targets, rows_a, rows_b, n_unmatched = match_rows(a, b)
 
     delta_a = a.log_expr[np.ix_(rows_a, cols_a)] - base_a
     delta_b = b.log_expr[np.ix_(rows_b, cols_b)] - base_b
@@ -138,4 +195,5 @@ def align(a: Pseudobulk, b: Pseudobulk) -> AlignedDeltas:
         noise_var_a=v_a,
         noise_var_b=v_b,
         target_gene_mask=mask,
+        n_unmatched_guides=n_unmatched,
     )

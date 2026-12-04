@@ -9,7 +9,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from pertctx.deltas import align, load_pseudobulk, target_of
+from pertctx.deltas import Pseudobulk, align, guide_of, load_pseudobulk, match_rows, target_of
 
 GENES = ["ENSG001", "ENSG002", "ENSG003"]
 
@@ -146,3 +146,75 @@ def test_expressed_requires_both_lines(tmp_path):
     expressed = res.expressed
     assert expressed[list(res.genes).index("ENSG001")]  # 5.0 in both
     assert not expressed[list(res.genes).index("ENSG002")]  # 0.0 in A
+
+
+# Guide-pair matching
+
+
+def guided_bulk(rows, name="x"):
+    """rows: (target, guide, n_cells); one control row is added first."""
+    targets = [None] + [t for t, _, _ in rows]
+    guides = [None] + [g for _, g, _ in rows]
+    cells = [100.0] + [float(c) for _, _, c in rows]
+    n = len(targets)
+    return Pseudobulk(
+        name=name,
+        log_expr=np.zeros((n, 2)),
+        is_control=np.array([True] + [False] * (n - 1)),
+        targets=np.array(targets, dtype=object),
+        n_cells=np.array(cells),
+        genes=np.array(["G1", "G2"]),
+        guides=np.array(guides, dtype=object),
+    )
+
+
+def picked(a, b, rows_a, rows_b):
+    return [(a.guides[i], b.guides[j]) for i, j in zip(rows_a, rows_b, strict=True)]
+
+
+def test_guide_tag_is_read_from_the_label():
+    assert guide_of("10023_ZC3H18_P1P2_ENSG00000158545") == "P1P2"
+    assert guide_of("5_SIN3A_P2_ENSG00000169375") == "P2"
+    assert guide_of("non-targeting") is None
+
+
+def test_same_guide_pair_is_used_whatever_the_row_order():
+    a = guided_bulk([("E1", "P1", 50), ("E1", "P2", 60)])
+    b = guided_bulk([("E1", "P2", 70), ("E1", "P1", 80)])
+    targets, ra, rb, unmatched = match_rows(a, b)
+    assert targets == ["E1"]
+    ((ga, gb),) = picked(a, b, ra, rb)
+    assert ga == gb
+    assert unmatched == 0
+
+
+def test_shared_pair_best_measured_in_the_weaker_line_wins():
+    # P1: min(200, 10) = 10.  P2: min(60, 50) = 50, so P2.
+    a = guided_bulk([("E1", "P1", 200), ("E1", "P2", 60)])
+    b = guided_bulk([("E1", "P1", 10), ("E1", "P2", 50)])
+    _, ra, rb, _ = match_rows(a, b)
+    assert picked(a, b, ra, rb) == [("P2", "P2")]
+
+
+def test_a_pair_only_one_line_has_is_never_used():
+    a = guided_bulk([("E1", "P1", 500), ("E1", "P2", 20)])
+    b = guided_bulk([("E1", "P2", 30)])
+    _, ra, rb, _ = match_rows(a, b)
+    assert picked(a, b, ra, rb) == [("P2", "P2")]
+
+
+def test_no_shared_pair_is_counted_and_falls_back_to_most_cells():
+    a = guided_bulk([("E1", "P1", 50), ("E1", "P1P2", 90)])
+    b = guided_bulk([("E1", "P2", 40)])
+    _, ra, rb, unmatched = match_rows(a, b)
+    assert picked(a, b, ra, rb) == [("P1P2", "P2")]
+    assert unmatched == 1
+
+
+def test_without_guide_information_the_row_with_most_cells_is_used():
+    a = guided_bulk([("E1", "P1", 50), ("E1", "P2", 90)])
+    a.guides = None
+    b = guided_bulk([("E1", "P1", 40)])
+    _, ra, _, unmatched = match_rows(a, b)
+    assert a.n_cells[ra[0]] == 90
+    assert unmatched == 0

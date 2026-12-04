@@ -1,5 +1,16 @@
 # Predicting one cell line's response from another's
 
+> **Note, 4 December 2026: guide pairs are now matched explicitly.** Genes
+> with two transcription start sites were targeted by separate guide pairs
+> (P1, P2, P1P2), each its own row. `align` used to keep whichever row came
+> last in the file, which happened to give the same pair in both lines. It
+> now picks a pair both lines share, the one whose weaker-measured line has
+> the most cells (`pertctx.deltas.match_rows`). That changed the row used for
+> 56 of 2,055 perturbations. Rerunning, every number in this document moves
+> by 0.5 points or less (for example the well-powered interaction share is
+> 21.8% from 450 perturbations, previously 22.1% from 430) and no conclusion
+> changes. The tables below are the earlier run.
+
 Phase 2, 3 December 2026. Reproduce with:
 
 ```bash

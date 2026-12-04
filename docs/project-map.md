@@ -1,0 +1,111 @@
+# Project map
+
+Where the project stands, what is finished, and what is left. Updated
+4 December 2026. Each finished item links to the write-up that holds its
+numbers and how to reproduce them.
+
+## The goal
+
+When the same gene is knocked down in two cell lines, the response is partly
+shared and partly specific to the line. **The aim is to measure that
+difference honestly, find out what explains it, and test whether it can be
+predicted, using only public data and simple, readable models.**
+
+Three questions, in order:
+
+1. **How different are the lines, really?** (measurement)
+2. **What explains the difference?** (biology)
+3. **Can we predict one line from another, and where does that fail?** (models)
+
+## Done
+
+### Data and provenance
+
+| | finding | where |
+|---|---|---|
+| Every data file pinned to its source with size and checksum | 11 sources, generated from each source's API, never typed | `configs/data_sources.yaml`, `scripts/make_data_sources.py` |
+| Downloads resume after a dropped connection | needed for the 1.3 GB Jurkat file | `src/pertctx/data/download.py` |
+| Replogle 2022 has no independent replicate experiments | only sequencing lanes (GEM groups), so any noise ceiling is optimistic | `docs/replicate-structure.md` |
+| HepG2 and Jurkat (Nadig 2025) metadata checked | same CRISPR library as Replogle; already filtered; raw counts; 2,053 perturbations in all four lines; HepG2 has few cells (median 45) | this map, below |
+| Guide pairs matched explicitly across lines | changed 56 rows; results move by 0.5 points or less | `src/pertctx/deltas.py` |
+
+### Measurement (K562 and RPE1)
+
+| | finding | where |
+|---|---|---|
+| Share of the response specific to the line | about 22% on well-measured perturbations, above a measured noise floor | `docs/interaction-measurement.md` |
+| Cross-line agreement | looks weak (r 0.24-0.32) but is mostly measurement noise; corrected it is 0.43-0.47 | same |
+| Agreement is not just "sick cells look alike" | survives removing the shared stress program | same |
+
+### Models (K562 and RPE1)
+
+| model | idea | K562->RPE1 | RPE1->K562 |
+|---|---|---|---|
+| copy the other line | | worse than guessing "no change" | |
+| M1b | one scale and offset per gene | 31-33% | 16-17% |
+| M2b | the same, predicted from baseline expression only | 9% | 13% |
+| **M3** | M1b plus a DepMap essentiality knob per perturbation | **36-38.5%** | **16.4-18%** |
+
+(% of error removed compared with guessing "no change"; five random splits.)
+Details in `docs/baselines.md`.
+
+### Checks on the models
+
+| | finding | where |
+|---|---|---|
+| Weighting by measurement quality | makes things worse | `docs/baselines.md` |
+| Overfitting | none: training and test scores match; more data does not help, so the models are too simple, not overfit | same |
+| Perfect-knob test | knobs could reach 55% and 44%; DepMap sets them well only when predicting RPE1 | `docs/predictions-p53.md` |
+| p53 status from DepMap | working in RPE1 and HepG2, absent in K562 and Jurkat | `scripts/p53_status.py` |
+| Predictions written down before the four-line run | three tests with pass/fail rules | `docs/predictions-p53.md` |
+
+## Left to do, in order
+
+### A. Before running HepG2 and Jurkat (must)
+
+1. **Fix the HepG2/Jurkat loader.** One profile per guide pair, as Replogle
+   does, instead of pooling them; Ensembl gene ids from the file's own
+   `ensembl_id` column; drop the three fused genes with no id.
+2. **Decide the cleaning rules and write them down.** Minimum cells per
+   perturbation, and dropping knockdowns that did not lower their own target.
+   Measure knockdown efficiency, since these files do not record it.
+3. **Add Gemini's two stricter checks to the predictions,** before looking:
+   score the DepMap knob as a share of the perfect-knob gap, not raw points;
+   compare p53 target genes with other "sick cell" gene sets (cell division,
+   unfolded protein response), not only random genes.
+4. **Leakage check.** Keep perturbations from the same protein complex
+   (CORUM) on one side of the split and see how far M1b and M3 drop.
+
+### B. The four-line run
+
+5. Measure the line-specific share for all 6 pairs of lines.
+6. Fit M1b and M3 for all 12 directions.
+7. Score the predictions in `docs/predictions-p53.md` and report every
+   outcome, including failures.
+
+### C. Open questions (after B)
+
+- **p53 or lineage?** In our four lines they coincide. A knockdown screen in a
+  blood line with working p53 (MOLM-13) or a non-blood line without it
+  (MDA-MB-231) would separate them. None found yet.
+- **Other ways to set the knob:** how strongly the source line responded; how
+  much of the knocked-down gene the target line normally makes.
+- **Predicting a line never screened** (leave one line out), using DepMap and
+  baseline expression only.
+
+### D. Write-up
+
+- Refresh `README.md`: it still says agreement is 0.24-0.32 and that no
+  model has been trained.
+- Position against the 2026 papers that overlap (reliability, calibration,
+  four-line zero-shot transfer), citing them.
+- Figures, and a short final report.
+
+## Caveats that apply throughout
+
+- No independent replicate experiments, so noise floors are probably too low.
+- RPE1 is not in DepMap; five RPE1-ss clones stand in for it.
+- p53 status and lineage coincide in these four lines.
+- The K562/RPE1 test perturbations have been looked at many times; HepG2 and
+  Jurkat are the clean test.
+- HepG2 has few cells per perturbation, so it is the noisiest line.
