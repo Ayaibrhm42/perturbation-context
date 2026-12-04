@@ -103,3 +103,38 @@ descriptive, with no rule.
 
 Reproduce with `python scripts/check_same_stock.py` once it exists. The
 result goes in `docs/four-line-results.md` and `docs/report.md`.
+
+## Amendment 1: data source (4 December 2026, before any growth data was seen)
+
+Replogle et al. 2022 do not publish their growth phenotypes as a file. Both
+of the paper's supplementary tables were downloaded and checked against
+PMC's MD5s. Table S1 (supplementary file 11) is the guide library and
+Table S2 (file 12) is Perturb-seq summary statistics. Neither holds gamma.
+Neither does the figshare record (Perturb-seq AnnData files only). The
+paper's data site (gwps.wi.mit.edu) is an interactive app with no file to
+download.
+
+**Change:** gamma now comes from Horlbeck et al. 2016 (eLife 5:e19760,
+doi:10.7554/eLife.19760, CC BY 4.0), supplementary file 8: gene-level
+growth phenotypes from the genome-wide hCRISPRi-v2 screen in K562.
+
+- **Same as before:** the same lab, the same method (CRISPRi), and the same
+  engineered line. Horlbeck's methods say their K562 dCas9-KRAB cells "were
+  obtained from" Gilbert et al. 2014. Replogle's K562 Perturb-seq used that
+  line too (checked in PMC9380471).
+- **Different:** a different time, a few years earlier, so there was
+  passaging in between. It is the same line, but not the very same flask of
+  cells.
+- **Agreement:** Replogle compared their own dual-guide K562 gammas with
+  Horlbeck's and found r = 0.85 over 9,386 genes (Figure S1B legend).
+- **What it can still tell apart:** this source still differs from DepMap's
+  K562 in both stock lineage and method. So the reading rules, analysis and
+  statistics are unchanged. Wherever the file above says "Replogle K562
+  gamma", read "Horlbeck 2016 K562 CRISPRi gamma".
+
+Gene-level gamma is taken as published (Horlbeck's per-gene phenotype,
+which averages the strongest guides). If the table gives several values per
+gene, for different transcription start sites, the value for the start site
+with the strongest knockdown phenotype is used. If that cannot be
+identified, the mean over start sites is used. The column chosen is recorded
+in `scripts/check_same_stock.py` before any correlation is run.
