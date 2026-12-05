@@ -128,6 +128,24 @@ for fname, key, note in [
         "depmap_24q4_gene",
         "gene table (Ensembl -> Entrez ids in score headers)",
     ),
+    # Cell-level context layers (docs/data-survey.md)
+    (
+        "OmicsExpressionProteinCodingGenesTPMLogp1.csv",
+        "depmap_24q4_expression",
+        "baseline expression, log2(TPM+1), protein-coding genes",
+    ),
+    ("OmicsCNGene.csv", "depmap_24q4_copy_number", "gene-level relative copy number"),
+    (
+        "OmicsSomaticMutationsMatrixDamaging.csv",
+        "depmap_24q4_damaging_mutations",
+        "damaging somatic mutations, gene x model matrix",
+    ),
+    ("OmicsProfiles.csv", "depmap_24q4_omics_profiles", "omics profile -> model ids"),
+    (
+        "OmicsDefaultModelProfiles.csv",
+        "depmap_24q4_default_profiles",
+        "default omics profile per model",
+    ),
 ]:
     f = dm_files[fname]
     out.append(f"""{key}:
@@ -179,6 +197,31 @@ out.append(f"""horlbeck2016_k562_crispri_gene_growth:
   md5: "{etag}"
   source: eLife 5:e19760, supplementary file 8 ({HORLBECK_WHAT}), {el["copyright"]["license"]}
   citation: Horlbeck et al. 2016, eLife 5:e19760, doi:{el["doi"]}""")
+
+# ENCODE in situ / intact Hi-C genome compartments (bigWig, GRCh38), one or two
+# candidates per line; the audit (docs/data-quality.md) picks which is used.
+# Size and MD5 come from each file's ENCODE record.
+ENCODE_COMPARTMENTS = {
+    "K562": ["ENCFF699RSL", "ENCFF749YOA"],
+    "RPE1": ["ENCFF598XQI"],
+    "HepG2": ["ENCFF913RLG", "ENCFF362IUE", "ENCFF341PPU"],
+    "Jurkat": ["ENCFF646WUV", "ENCFF913PKW"],
+    "HCT116": ["ENCFF347IRJ"],
+}
+for line, accessions in ENCODE_COMPARTMENTS.items():
+    for acc in accessions:
+        f = json.loads(get(f"https://www.encodeproject.org/files/{acc}/?format=json"))
+        exp = json.loads(get(f"https://www.encodeproject.org{f['dataset']}?format=json"))
+        if f["status"] != "released" or f["assembly"] != "GRCh38":
+            raise SystemExit(f"ENCODE {acc}: status {f['status']}, assembly {f['assembly']}")
+        out.append(f"""encode_compartments_{line.lower()}_{acc.lower()}:
+  # {line}: {exp["assay_title"]}, {exp["biosample_summary"]}
+  url: https://www.encodeproject.org{f["href"]}
+  filename: encode/compartments/{acc}.bigWig
+  size_bytes: {f["file_size"]}
+  md5: "{f["md5sum"]}"
+  source: ENCODE {f["dataset"].strip("/").split("/")[-1]} / {acc}, ENCODE data use policy
+  citation: ENCODE Project Consortium, Nature 583:699-710 (2020), doi:10.1038/s41586-020-2493-4""")
 
 header = """# Every external data file the project downloads.
 #

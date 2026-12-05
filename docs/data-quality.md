@@ -1,0 +1,76 @@
+# Data quality checks for the fifth line and the cell-context layers
+
+Written 5 December 2026, **before any value in these files has been looked
+at**. Only the file layouts were read (column names from the X-Atlas/Orion
+README, file lists from each source's API). The commit that adds this file
+fixes the checks and what happens when one fails. Results go in a section
+added below, and any change to a check is reported as a change.
+
+Each check says what it tests, the threshold, and the action if it fails:
+**stop** (nothing downstream runs until it is understood and fixed),
+**drop** (the item is removed and counted), or **note** (kept, reported as
+a caveat).
+
+## 1. HCT116 Perturb-seq (X-Atlas/Orion, Huang et al. 2025)
+
+Pseudobulk is built exactly as for HepG2 and Jurkat (`pertctx.scperturb`):
+the mean raw UMI count per cell, one profile per perturbation, one control
+profile per non-targeting guide. Only perturbations whose target is in the
+union of the four current lines' targets are kept, plus all non-targeting
+cells. Each raw file is deleted after it is read; per-cell metadata for
+every cell is kept.
+
+| # | check | threshold | if it fails |
+|---|---|---|---|
+| 1.1 | each of the 109 files' SHA-256 matches its Hugging Face LFS record | exact | stop |
+| 1.2 | counts are raw: non-negative integers | every value | stop |
+| 1.3 | total cells, and cells per perturbation, agree with the paper (median of at least 140 per perturbation) | within 5% | stop |
+| 1.4 | gene ids map to Ensembl through the dataset's own gene table, and are in GENCODE v44 (the base of the 10x 2024-A reference used) | at least 99% of measured genes | stop |
+| 1.5 | a cell is kept only if `pass_guide_filter` is true (both guides of one pair) | rule | applied before pseudobulk |
+| 1.6 | per-cell UMI totals and mitochondrial % are reported per batch; batches whose median differs from the others by more than 5 median absolute deviations are listed | 5 MAD | note, then rerun everything without them as a check |
+| 1.7 | non-targeting control profiles exist, enough to measure a noise floor | at least 20 profiles of at least 50 cells | stop |
+| 1.8 | how many of the four lines' targets are present | report | note |
+| 1.9 | knockdown worked: the project's existing rule (target below 50% of control) is applied, and the median remaining fraction is compared with the paper's 75.4% median knockdown | within 10 points | drop failed knockdowns; stop if the median disagrees |
+| 1.10 | the control profile of each batch correlates with the pooled control profile | Spearman over expressed genes; batches beyond 5 MAD listed | note |
+| 1.11 | responses agree with the other lines: for shared targets, HCT116's delta correlates with each other line's about as well as those lines correlate with each other | HCT116's median pairwise correlation is not below the lowest existing pair's | stop |
+| 1.12 | chemistry: Orion is fixed and cryopreserved cells (FiCS), not fresh cells as in Replogle and Nadig | report | note |
+
+## 2. DepMap 24Q4 cell-context layers
+
+Files: expression (log2 TPM+1), gene copy number, damaging mutations, and
+the profile tables that map them to models.
+
+| # | check | threshold | if it fails |
+|---|---|---|---|
+| 2.1 | size and MD5 match figshare | exact | stop |
+| 2.2 | each of the five lines has a default profile in every layer; line names are matched through Model.csv, never typed as ids | all present | stop |
+| 2.3 | RPE1 uses the near-diploid clones only (RPE1-ss48 and ss77, averaged), because the others carry trisomies that would distort copy number | both present | stop |
+| 2.4 | identity: in each line, its DepMap baseline expression correlates with the control expression of the same line's Perturb-seq screen better than with any other line's screen | for each line | stop; this is the same kind of mismatch that broke the DepMap knob |
+| 2.5 | known biology: TP53 damaging mutation in K562 and Jurkat, none in HCT116 and RPE1; ABL1 copy number raised in K562 (BCR-ABL amplification) | as stated | stop if two or more fail |
+| 2.6 | gene coverage: share of the screens' expressed genes with a value in each layer | at least 90% | note |
+
+## 3. ENCODE Hi-C compartments
+
+| # | check | threshold | if it fails |
+|---|---|---|---|
+| 3.1 | size and MD5 match ENCODE; status released; GRCh38 | exact | stop |
+| 3.2 | the cells were untreated and unmodified | rule | prefer another file; if none, note |
+| 3.3 | ENCODE's own audit: no ERROR or NOT_COMPLIANT on the file or the matrix it came from | rule | drop the file if an alternative exists; otherwise note |
+| 3.4 | the eigenvector's sign is arbitrary per chromosome; each chromosome is oriented so that higher values mean the gene-dense (A) compartment | positive correlation with gene density on every chromosome | flip; drop a chromosome that cannot be oriented |
+| 3.5 | where a line has two candidate files, they agree | Spearman of gene values at least 0.8 | note, and use the one from more replicates |
+| 3.6 | lines differ but are mostly alike: the correlation of gene values between lines is between 0.4 and 0.95 | per pair | note; outside the range means a likely processing problem, so stop |
+| 3.7 | gene coverage: share of expressed genes with a value | at least 90% | note |
+
+Already known before this was written, from the file records:
+
+- **HCT116:** every ENCODE Hi-C experiment is in a RAD21 degron line (an
+  inserted tag, most also treated with auxin). The only untreated one is
+  ENCSR123UVP. Check 3.2 will note it, since no unmodified HCT116 exists.
+- **HepG2:** the in situ Hi-C (ENCSR194SRI) is NOT_COMPLIANT, with 0% of
+  reads carrying the ligation motif. An untreated intact Hi-C experiment
+  (ENCSR888DEJ, micrococcal nuclease) has no audit flags. By check 3.3 it is
+  used instead, and the protocol difference is noted.
+
+## Results
+
+Not yet run.
