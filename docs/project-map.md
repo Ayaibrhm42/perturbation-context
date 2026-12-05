@@ -115,8 +115,13 @@ Details in `docs/baselines.md`.
   K562's Perturb-seq at −0.53, against −0.10 for DepMap's K562. So the
   mismatch is the source. Exploratory: the same screen predicts the other
   lines too (−0.27 to −0.32), so most of the gain is general.
-- **Next model:** set M3's knob from CRISPRi growth screens instead of
-  DepMap.
+- ~~Next model: set M3's knob from CRISPRi growth screens.~~ Done,
+  pre-registered (`docs/predictions-growth-knob.md`). Better knob by both
+  rules: 47.8% captured against 46.6% for DepMap's line knob, 48.9% with
+  DepMap's average added (all 12 directions). Loses only into RPE1, gains
+  most into K562. Still far below the 88% perfect knob.
+- **Next:** set the knob from something other than essentiality. Candidates
+  are below.
 - **p53 or lineage?** In our four lines they coincide. A knockdown screen in a
   blood line with working p53 (MOLM-13) or a non-blood line without it
   (MDA-MB-231) would separate them. None found yet.

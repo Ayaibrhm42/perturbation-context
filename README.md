@@ -31,6 +31,11 @@ in order).
   A CRISPRi growth screen in K562's own engineered line matches its
   Perturb-seq (−0.53) where DepMap's K562 does not (−0.10). It also predicts
   the other lines better than DepMap does (−0.27 to −0.32; exploratory).
+- **Used as M3's knob, that screen predicts a little better than DepMap**
+  (pre-registered): 47.8% against 46.6% captured, 48.9% combined with
+  DepMap's average, better in all 12 directions. Each line is predicted
+  best by essentiality from matching cells, but a perfect knob would reach
+  88%, so essentiality alone cannot close the gap.
 
 ## How the work was done
 

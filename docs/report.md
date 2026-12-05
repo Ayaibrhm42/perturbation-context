@@ -1,6 +1,6 @@
 # How differently do cell lines respond to the same knockdown, and can one predict another?
 
-Final report, 4 December 2026. Every number links to the document that
+Final report, 4 December 2026; growth-screen knob added 5 December 2026. Every number links to the document that
 holds its method and reproduction command; none is typed by hand from
 memory. A one-page map of the project is in `docs/project-map.md`.
 
@@ -34,6 +34,14 @@ memory. A one-page map of the project is in `docs/project-map.md`.
   other three lines' responses (−0.27 to −0.32), beyond what DepMap's
   average predicts. A CRISPRi growth screen predicts how strongly cells
   respond to a knockdown better than DepMap's Cas9-based scores do.
+- **A pre-registered model test carries that into prediction, by a little.**
+  Setting M3's knob from the K562 CRISPRi screen instead of DepMap raises
+  the share captured from 46.6% to 47.8% (better in 9 of 12 directions), and
+  to 48.9% when combined with DepMap's average (better in all 12). It loses
+  only into RPE1, whose DepMap scores already match, and gains most into
+  K562 (up to 5 points). Each line is predicted best by essentiality
+  measured in matching cells. But a perfect knob would reach 88%, so most
+  of the missing response needs something other than essentiality.
 
 ## Data
 
@@ -210,8 +218,41 @@ makes a knockdown produce a large transcriptional response better than
 DepMap's Cas9-based scores do, in every line tested. On top of that, it
 matches its own line best. Whether the reason is the method (knockdown, as
 in Perturb-seq, rather than cutting), the timing, or how Chronos is scaled
-cannot be told from these data. Setting M3's knob from CRISPRi growth
-screens instead of DepMap is the obvious next model. It was not tried here.
+cannot be told from these data.
+
+### Setting M3's knob from the CRISPRi screen (pre-registered)
+
+The next model was then tested, with its rules committed before any model
+was fitted with the growth screen (`docs/predictions-growth-knob.md`). M3 is
+refitted with its knob set from K562's CRISPRi gamma, used in every
+direction, and scored exactly as in Section 2 (`docs/four-line-results.md`).
+
+![growth knob](figures/growth_knob.png)
+
+*Points of the target's real response gained by setting M3's knob from the
+K562 CRISPRi screen instead of the target line's DepMap scores, 5 seeds
+pooled.*
+
+| model (mean of 12 directions) | captured |
+|---|---|
+| M1b | 43.4% |
+| M3, DepMap line-specific knob | 46.6% |
+| M3, CRISPRi growth knob | 47.8% |
+| M3, growth + DepMap all-line | 48.9% |
+| perfect knob (ceiling) | 87.9% |
+
+- **Both pre-registered rules read "better knob".** Growth beats DepMap's
+  line-specific knob in 9 of 12 directions; growth plus the DepMap average
+  beats the average alone in all 12.
+- It loses only into RPE1 (by 1.5 to 2.7 points), where DepMap matches the
+  screened cells, and gains most into K562 (2.6 to 5.2 points), where the
+  screen is the target's own.
+- It closes about 2% of the gap to the perfect knob.
+
+So the source finding holds in prediction: each line is best served by
+essentiality measured in cells that match it. But the gain is a few points
+against forty still reachable in principle. A knob set from one
+essentiality score cannot get much further; something else has to set it.
 
 ## How this sits against other work
 
@@ -267,6 +308,7 @@ python scripts/check_profile_noise.py
 python scripts/check_same_stock.py       # pre-registered, Section 4
 python scripts/check_same_stock_knockdown.py
 python scripts/check_same_stock_crossline.py
+python scripts/check_growth_knob.py
 python scripts/measure_capture.py        # Section 2
 python scripts/make_figures.py           # docs/figures/
 ```

@@ -1,10 +1,10 @@
 """Draw the report's figures from the result tables.
 
 Reads results/four_lines/{scores,programs,profile_uncertainty,same_stock,
-same_stock_crossline}.csv (written by run_four_lines.py, run_programs.py,
-check_profile_uncertainty.py, check_same_stock.py and
-check_same_stock_crossline.py) and writes PNGs to docs/figures/. No number
-is typed here.
+same_stock_crossline,growth_knob}.csv (written by run_four_lines.py,
+run_programs.py, check_profile_uncertainty.py, check_same_stock.py,
+check_same_stock_crossline.py and check_growth_knob.py) and writes PNGs to
+docs/figures/. No number is typed here.
 
 Usage:
     python scripts/make_figures.py
@@ -168,12 +168,39 @@ def same_stock():
     fig.savefig(OUT / "same_stock.png")
 
 
+def growth_knob():
+    d = pd.read_csv(RES / "growth_knob.csv")
+    tot = d.groupby(["source", "target", "model"])[["signal", "unexplained"]].sum()
+    cap = (100 * (1 - tot.unexplained / tot.signal)).unstack("model")
+    m = (cap["M3 growth"] - cap["M3 line"]).rename("gain").reset_index()
+    m["order"] = m.target.map({t: i for i, t in enumerate(LINES)})
+    m = m.sort_values(["order", "gain"], ascending=[False, True])
+    colour = {"K562": ORANGE, "RPE1": BLUE}
+    fig, ax = plt.subplots(figsize=(6.2, 4.4))
+    for y, r in enumerate(m.itertuples()):
+        c = colour.get(r.target, GRAY)
+        ax.plot([0, r.gain], [y, y], color=c, linewidth=2, solid_capstyle="round")
+        ax.plot(r.gain, y, "o", color=c, markersize=8, markeredgecolor="white", markeredgewidth=2)
+    ax.set_yticks(range(len(m)), [f"{s} → {t}" for s, t in zip(m.source, m.target, strict=True)])
+    style(ax)
+    ax.set_xlabel("points gained: CRISPRi growth knob minus DepMap line knob")
+    ax.set_title(
+        "The CRISPRi knob helps most into K562, least into RPE1",
+        loc="left",
+        fontsize=11,
+        fontweight="bold",
+    )
+    fig.tight_layout()
+    fig.savefig(OUT / "growth_knob.png")
+
+
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
     knob_by_direction()
     depmap_match()
     p53_programs()
     same_stock()
+    growth_knob()
     print(f"written to {OUT}")
     return 0
 

@@ -605,7 +605,59 @@ rest, about −0.2, is specific to K562.
 - For the one-way knob puzzle: DepMap scores help only where they match the
   screened cells, and a CRISPRi screen matches better everywhere. A knob set
   from CRISPRi growth screens, rather than DepMap, is the obvious next model
-  to try. It was not tried here.
+  to try. It was tried next (below).
+
+### Growth-screen knob for M3 (pre-registered)
+
+The same-stock test was about response size. This test asks whether the
+better match carries into prediction: M3 with its knob set from K562's
+CRISPRi gamma instead of DepMap. Question, analysis and reading rules were
+committed before any model was fitted with gamma
+(`docs/predictions-growth-knob.md`). It is not a clean held-out test: all
+four lines and the gamma table had been analysed before.
+
+Everything else is as in `measure_capture.py`, and M1b, both DepMap M3s and
+the perfect knob reproduce `capture.csv` exactly. Gamma is matched for 1,792
+to 2,220 perturbations per direction (all but 5 or 6). Reproduce with
+`python scripts/check_growth_knob.py`.
+
+% of the target's real (noise-free) response captured, 5 seeds pooled:
+
+| direction | M1b | M3 line (DepMap) | M3 growth | M3 growth + all-line | perfect knob |
+|---|---|---|---|---|---|
+| HepG2 → Jurkat | 38.2 | 39.0 | 40.2 | 40.5 | 104.3 |
+| HepG2 → K562 | 37.8 | 38.6 | **41.2** | 41.4 | 74.5 |
+| HepG2 → RPE1 | 46.0 | **49.5** | 48.0 | 49.3 | 73.7 |
+| Jurkat → HepG2 | 40.7 | 46.6 | 50.0 | 51.6 | 99.0 |
+| Jurkat → K562 | 46.1 | 46.7 | **50.1** | 50.2 | 76.5 |
+| Jurkat → RPE1 | 43.5 | **50.9** | 48.3 | 50.8 | 83.0 |
+| K562 → HepG2 | 54.0 | 59.4 | 59.5 | 62.2 | 97.7 |
+| K562 → Jurkat | 54.3 | 55.4 | 55.6 | 56.7 | 105.5 |
+| K562 → RPE1 | 45.4 | **52.3** | 49.6 | 52.4 | 75.5 |
+| RPE1 → HepG2 | 45.9 | 49.9 | 52.1 | 53.2 | 93.6 |
+| RPE1 → Jurkat | 40.1 | 41.1 | 43.5 | 43.5 | 101.1 |
+| RPE1 → K562 | 28.5 | 30.4 | **35.6** | 35.5 | 70.4 |
+| **mean of 12** | 43.4 | 46.6 | 47.8 | 48.9 | 87.9 |
+
+- **Primary rule: better knob.** M3 growth beats M3 line by 1.2 points on
+  average, and in 9 of 12 directions.
+- **Secondary rule: better knob.** Gamma added to DepMap's all-line average
+  beats the average alone by 2.5 points, in all 12 directions. The two
+  together are the best model here, at 48.9%.
+- **Where gamma loses: the three directions into RPE1** (by 1.5 to 2.7
+  points). There DepMap's RPE1 scores already match the screened cells.
+- **Where it gains most: the three directions into K562**, where gamma is the
+  target's own screen (by 2.6, 3.4 and 5.2 points).
+- **The gain is small next to the room left.** The perfect knob reaches
+  87.9%. Gamma closes about 2% of M3 line's gap to it.
+
+**What this means.** Each line is predicted best by essentiality measured in
+cells that match it: DepMap for RPE1, the same-stock CRISPRi screen for
+K562. That is the source finding of the last two tests, now seen in
+prediction. But the knob as built, two numbers set from one essentiality
+score, cannot get far: better essentiality data moves prediction by up to
+five points, while a perfect knob would move it by forty. Most of what is
+missing needs something other than essentiality to set it.
 
 ## How much of each line's real response do the models get right?
 

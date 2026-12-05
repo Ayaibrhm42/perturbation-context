@@ -76,11 +76,13 @@ def most_different(ess, names, i_test):
     return has & (np.digitize(np.nan_to_num(diff), cuts) == 3)
 
 
-def one_split(x, y, mask, ess, names, i_fit, i_val, i_test, slopes=False):
+def one_split(x, y, mask, ess, names, i_fit, i_val, i_test, slopes=False, knob_sets=None):
     """Test predictions of M1b, both M3 variants and the oracle.
 
     With slopes=True, also returns each fitted model's slope on the source
     delta (prediction = intercept + slope * source), for pertctx.capture.
+    knob_sets maps an M3 label to the ess columns its knob sees; the default
+    is fit_transfer.KNOB_SETS.
     """
 
     def part(idx, pf=None):
@@ -92,7 +94,7 @@ def one_split(x, y, mask, ess, names, i_fit, i_val, i_test, slopes=False):
     affine = PerGeneAffine(shrink=shrink).fit(**fit)
     preds = {"M1b": affine.predict(x[i_test])}
     slope = {"M1b": np.broadcast_to(affine.scales, x[i_test].shape)}
-    for label, cols in ft.KNOB_SETS.items():
+    for label, cols in (knob_sets or ft.KNOB_SETS).items():
         pf = ess[:, [names.index(c) for c in cols]]
         kfit, kval = part(i_fit, pf), part(i_val, pf)
 
