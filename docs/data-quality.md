@@ -112,3 +112,53 @@ eigenvector on some chromosomes tracks something other than A/B
 compartments (chromosome arms, or K562's 9;22 translocation). Using these
 tracks as a cell-context layer would feed processing differences into the
 model as if they were differences between lines. Not used until fixed.
+
+### Amendment 1: recompute the compartments with one method (5 December 2026)
+
+Written after the stop above and **before any recomputed value was seen**.
+The published tracks are replaced by eigenvectors computed here, the same
+way for every line, from ENCODE's own contact matrices.
+
+**Matrices.** For each line, one GRCh38, mapping-quality-thresholded
+(MAPQ ≥ 30), all-replicates `.hic` file, from the experiment chosen by
+checks 3.2 and 3.3. Each is read over the network, only at 500 kb, so the
+files (2 to 37 GB) are not downloaded.
+
+| line | experiment | matrix | pipeline |
+|---|---|---|---|
+| K562 | ENCSR545YBD (in situ) | ENCFF616PUW | 1.15.0 |
+| RPE1 | ENCSR846DUS (in situ) | ENCFF274QIY | 1.14.3 |
+| HepG2 | ENCSR888DEJ (intact) | ENCFF807IRK | 1.10.0 |
+| Jurkat | ENCSR763IRD (in situ) | ENCFF754PFX | 1.15.1 |
+| HCT116 | ENCSR123UVP (in situ, RAD21 degron, untreated) | ENCFF750AOC | 1.2.1 |
+
+Two more matrices are read only for check 3.5: K562 ENCFF080DPJ (same
+experiment, pipeline 1.2.1) and Jurkat ENCFF716LNI (the other experiment,
+ENCSR510GJG).
+
+**Method**, per chromosome (chr1–22 and chrX):
+
+1. intra-chromosomal contacts at 500 kb, SCALE-normalised (VC_SQRT if a
+   file has no SCALE vector; which one was used is recorded);
+2. bins whose total contacts are below 10% of the chromosome's median bin
+   are removed;
+3. observed/expected: each diagonal divided by its mean;
+4. Pearson correlation between rows, then its first three principal
+   components;
+5. the phasing track is gene density: GENCODE v44 gene start sites per 500
+   kb bin. Of the three components, the one with the largest |Spearman|
+   with gene density is kept, and signed so that it is positive. This
+   copes with chromosomes whose first component tracks the two arms
+   rather than A/B compartments;
+6. a chromosome is dropped if that largest |Spearman| is below 0.3.
+
+A gene's value is that of the 500 kb bin holding its start site.
+
+**Integrity.** A partial read cannot be checked against the whole file's
+MD5 (check 3.1). Instead, each file's header must report the hg38 genome
+and chromosome lengths equal to GENCODE v44's.
+
+**Checks rerun on the recomputed values, with the thresholds unchanged:**
+3.4 (chromosomes dropped, listed), 3.5 (K562 across pipeline versions,
+Jurkat across experiments, each at least 0.8), 3.6 (between lines, 0.4 to
+0.95) and 3.7 (coverage).
