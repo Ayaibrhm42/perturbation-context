@@ -120,13 +120,15 @@ Details in `docs/baselines.md`.
   rules: 47.8% captured against 46.6% for DepMap's line knob, 48.9% with
   DepMap's average added (all 12 directions). Loses only into RPE1, gains
   most into K562. Still far below the 88% perfect knob.
-- **Next:** set the knob from something other than essentiality. Candidates
-  are below.
+- ~~Set the knob from something other than essentiality.~~ Done,
+  pre-registered (`docs/predictions-other-knobs.md`). Gene expression and
+  source response strength together add 0.7 points (49.6%), just passing
+  the rule; neither passes alone. Nothing tried predicts the perfect knob.
 - **p53 or lineage?** In our four lines they coincide. A knockdown screen in a
   blood line with working p53 (MOLM-13) or a non-blood line without it
   (MDA-MB-231) would separate them. None found yet.
-- **Other ways to set the knob:** how strongly the source line responded; how
-  much of the knocked-down gene the target line normally makes.
+- ~~Other ways to set the knob~~ (source response strength, gene
+  expression): tried above, almost no gain.
 - **Predicting a line never screened** (leave one line out), using DepMap and
   baseline expression only.
 

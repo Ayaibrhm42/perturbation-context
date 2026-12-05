@@ -659,6 +659,47 @@ score, cannot get far: better essentiality data moves prediction by up to
 five points, while a perfect knob would move it by forty. Most of what is
 missing needs something other than essentiality to set it.
 
+### Knobs that are not essentiality (pre-registered)
+
+Every knob so far was an essentiality score. This test adds two different
+kinds of input to the best model (gamma plus DepMap's all-line average),
+with rules committed before any model was fitted with them
+(`docs/predictions-other-knobs.md`):
+
+- **expression:** how much of the knocked-down gene each line normally
+  makes, from control cells (target line, and target minus source);
+- **source size:** how strongly the source line responded, noise-corrected.
+
+Everything else is as in `check_growth_knob.py`, and the baseline models
+reproduce it exactly. Expression is known for 1,588 to 1,925 perturbations
+per direction (the rest get a neutral knob), source size for all. Reproduce
+with `python scripts/check_other_knobs.py`.
+
+| knob (mean of 12 directions) | captured | gain | higher in | rule |
+|---|---|---|---|---|
+| growth + all-line (baseline) | 48.9% | | | |
+| + expression | 49.4% | +0.5 | 11 of 12 | no clear difference (+0.47, below 0.5) |
+| + source size | 49.2% | +0.3 | 8 of 12 | no clear difference |
+| **+ both (primary)** | **49.6%** | **+0.7** | **10 of 12** | **helps** |
+| perfect knob | 87.9% | | | |
+
+- **Primary rule: helps, just.** Both new inputs together add 0.7 points,
+  in 10 of 12 directions. That clears the 0.5-point threshold, but by little.
+- Neither kind alone clears the rule. Expression misses the threshold by a
+  hair (+0.47) while being higher in 11 of 12. Source size helps in some
+  directions (+2.9 points for RPE1 → Jurkat) and hurts in others (−2.2 for
+  Jurkat → K562).
+- **They close 1.5% of the gap to the perfect knob.**
+
+**What this means.** Four kinds of information have now set the knob:
+DepMap essentiality, a CRISPRi growth screen, the gene's expression, and the
+strength of the source response. Together they take the share captured from
+43.4% (no knob) to 49.6%. The perfect knob, two numbers per perturbation,
+reaches 87.9%. So the right two numbers exist, but no summary of the
+knocked-down gene or of the source response tried here predicts them.
+They seem to depend on how the *target* line responds to that particular
+knockdown, which is the line-specific part this project set out to measure.
+
 ## How much of each line's real response do the models get right?
 
 `python scripts/measure_capture.py` (`pertctx.capture`), main version, all

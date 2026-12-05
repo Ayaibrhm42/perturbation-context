@@ -1,6 +1,6 @@
 # How differently do cell lines respond to the same knockdown, and can one predict another?
 
-Final report, 4 December 2026; growth-screen knob added 5 December 2026. Every number links to the document that
+Final report, 4 December 2026; growth-screen and other knobs added 5 December 2026. Every number links to the document that
 holds its method and reproduction command; none is typed by hand from
 memory. A one-page map of the project is in `docs/project-map.md`.
 
@@ -42,6 +42,11 @@ memory. A one-page map of the project is in `docs/project-map.md`.
   K562 (up to 5 points). Each line is predicted best by essentiality
   measured in matching cells. But a perfect knob would reach 88%, so most
   of the missing response needs something other than essentiality.
+- **Knobs that are not essentiality add almost nothing** (pre-registered).
+  The knocked-down gene's expression and the strength of the source
+  response together add 0.7 points (49.6%, better in 10 of 12 directions),
+  which just passes the written rule. Neither passes alone. The right knob
+  values exist (88%), but nothing tried predicts them.
 
 ## Data
 
@@ -254,6 +259,32 @@ essentiality measured in cells that match it. But the gain is a few points
 against forty still reachable in principle. A knob set from one
 essentiality score cannot get much further; something else has to set it.
 
+### Knobs that are not essentiality (pre-registered)
+
+Two other kinds of input were then added to the best knob, with rules
+committed first (`docs/predictions-other-knobs.md`): how much of the
+knocked-down gene each line normally makes, and how strongly the source line
+responded (`docs/four-line-results.md`).
+
+| model (mean of 12 directions) | captured |
+|---|---|
+| M3, growth + DepMap all-line | 48.9% |
+| + gene expression | 49.4% |
+| + source response size | 49.2% |
+| + both | 49.6% |
+| perfect knob (ceiling) | 87.9% |
+
+Together they pass the primary rule, just: +0.7 points, better in 10 of 12
+directions. Neither passes alone. They close 1.5% of the gap to the perfect
+knob.
+
+So four kinds of information (DepMap, a CRISPRi screen, expression, source
+response strength) take the share captured from 43% to about 50%. The right
+two numbers per perturbation exist, since the perfect knob reaches 88%, but
+nothing about the knocked-down gene or the source response predicts them.
+They appear to depend on how the target line itself responds to that
+knockdown: the line-specific part measured in Section 1.
+
 ## How this sits against other work
 
 - Simple linear models are hard to beat for perturbation prediction
@@ -309,6 +340,7 @@ python scripts/check_same_stock.py       # pre-registered, Section 4
 python scripts/check_same_stock_knockdown.py
 python scripts/check_same_stock_crossline.py
 python scripts/check_growth_knob.py
+python scripts/check_other_knobs.py
 python scripts/measure_capture.py        # Section 2
 python scripts/make_figures.py           # docs/figures/
 ```

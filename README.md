@@ -36,6 +36,10 @@ in order).
   DepMap's average, better in all 12 directions. Each line is predicted
   best by essentiality from matching cells, but a perfect knob would reach
   88%, so essentiality alone cannot close the gap.
+- **Knobs that are not essentiality add almost nothing** (pre-registered):
+  the gene's expression and the source response's strength add 0.7 points
+  (49.6%). The right knob values exist, but nothing about the knocked-down
+  gene or the source response predicts them.
 
 ## How the work was done
 
