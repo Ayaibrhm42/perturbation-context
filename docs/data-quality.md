@@ -73,4 +73,42 @@ Already known before this was written, from the file records:
 
 ## Results
 
-Not yet run.
+### Sections 2 and 3, run 5 December 2026
+
+`python scripts/audit_context.py`. Tables are in `results/context_audit/`.
+HCT116's screen is still being streamed, so it is not yet in check 2.4.
+
+| check | result | action |
+|---|---|---|
+| 2.1, 3.1 integrity | all 14 files match their published size and MD5 | pass |
+| 2.2 lines present | all five lines are in all three DepMap layers | pass |
+| 2.3 RPE1 clones | RPE1-ss48 and ss77 both present | pass, but see 2.5 |
+| 2.4 identity | each line's DepMap expression matches its own screen best (Spearman 0.61 to 0.69, against 0.42 to 0.59 for other screens) | pass for 4 of 4 |
+| 2.5 known biology | TP53 damaging in K562 and Jurkat, none in HCT116, ABL1 copy number in K562's top 0.5% of genes. **But RPE1-ss77 carries a damaging TP53 mutation**; ss48 and the other four clones do not | one failure: note, and change (below) |
+| 2.6 coverage | expression 97.8%, copy number 98.9%, damaging mutations **89.6%** (1,250 genes in that file have no Entrez id) | note |
+| 3.2 untreated | HCT116 only from a RAD21 degron line (inserted tag, no auxin) | note, as expected |
+| 3.3 audits | HepG2 in situ Hi-C NOT_COMPLIANT | drop; the intact Hi-C files are used |
+| 3.4 orientation | 0 to 5 chromosomes flipped per file; 1 dropped in RPE1 (chr4) and in each HepG2 intact file (chrX, chr22) | as designed |
+| 3.5 same line | Jurkat 0.81, HepG2 intact 0.84, **K562 0.63** | K562 below 0.8: note |
+| 3.6 between lines | 0.32 to 0.78; **RPE1 vs HepG2 0.32** | outside 0.4–0.95: **stop** |
+| 3.7 coverage | 96% to 99.7% | pass |
+
+**Change 1 (from check 2.5): RPE1 uses ss48 alone.** RPE1-ss77 has a
+damaging TP53 mutation in DepMap, while the parental RPE1 screened by
+Replogle has working p53. Averaging it in would mix a p53-mutant clone into
+a p53-wild-type line. ss48 is near-diploid and has no TP53 mutation. (The
+earlier DepMap knob, Section 3 of the report, averaged all five RPE1 clones,
+including ss77. That is recorded here and not changed retroactively.)
+
+**Stop (check 3.6): the published compartment tracks are not consistent
+enough to use.** Compared chromosome by chromosome, the disagreement is
+concentrated in a few chromosomes rather than spread evenly (K562's two
+files: chr22 −0.19, chr17 0.35, against 0.6 to 0.9 elsewhere; RPE1 vs
+HepG2: chr14, chr17, chr22 and chr9 near 0). The two K562 files come from
+the same experiment processed by different pipeline versions (1.2.1 and
+1.15.0), and the five lines' files span pipeline versions 1.2.1 to 1.15.1.
+So the disagreement is at least partly processing, not biology: the
+eigenvector on some chromosomes tracks something other than A/B
+compartments (chromosome arms, or K562's 9;22 translocation). Using these
+tracks as a cell-context layer would feed processing differences into the
+model as if they were differences between lines. Not used until fixed.
