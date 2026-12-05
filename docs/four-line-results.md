@@ -616,7 +616,7 @@ noise-free response a prediction gets right: the noise-corrected version of
 
 | | copy source | M1b | M3 all-line | M3 line | perfect knob |
 |---|---|---|---|---|---|
-| mean of 12 directions | −14% | 43% | 46% | 47% | 88% |
+| mean of 12 directions | −15% | 43% | 46% | 47% | 88% |
 
 - Copying the other line unchanged is worse than predicting nothing.
 - Per-gene transfer (M1b) gets about 43% of the real response; the DepMap

@@ -92,7 +92,7 @@ scored once on the last third, over five random splits
   worse.
 
 Noise-corrected, the share of the target's real response each model gets
-right, mean of 12 directions: copy source −14%, M1b 43%, M3 47%. A
+right, mean of 12 directions: copy source −15%, M1b 43%, M3 47%. A
 "perfect knob" that sets M3's two numbers from the test data itself reaches
 88%, so most of what M3 misses is in principle reachable with two numbers
 per perturbation, if something could set them. (In some directions into
