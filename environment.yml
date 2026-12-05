@@ -27,6 +27,7 @@ dependencies:
   - openpyxl         # reads .xlsx supplementary tables
   - polars           # streams the X-Atlas/Orion parquet files
   - bioconda::pybigwig  # reads ENCODE bigWig tracks
+  - bioconda::hic-straw # reads ENCODE .hic contact matrices over the network
 
   # Deep learning
   - pytorch          # conda-forge build; uses the Apple GPU (MPS) on M-series Macs
