@@ -13,8 +13,8 @@
 version: 1
 metadata:
   content_hash:
-    osx-arm64: 9b91ac2338ec907100df73595003791b291116353f38163b3bd70a5dcb49a431
-    linux-64: 103cf3c0fcfa0880a4e00b9bc11585d2f8097b5b1d0ce75d163bfc7a4d346752
+    osx-arm64: e791cb48dcb532588238a2c8bda693f841fb1fcd1992734312c146aa12fe7d2a
+    linux-64: 4c364e6db8e56cef2cf72f1ff3177fe6341e36a4052834dbb1d2bc54a1395021
   channels:
   - url: conda-forge
     used_env_vars: []
@@ -9795,5 +9795,64 @@ package:
   hash:
     md5: 1874df0463f06107adcb343254109c74
     sha256: f8f6d959ba3deb8bb1a9476b28d7f7da7925d0f44be1870ac278fdeb4fb4c7e8
+  category: main
+  optional: false
+- name: polars
+  version: 2.2.0
+  manager: conda
+  platform: linux-64
+  dependencies:
+    polars-runtime-32: 2.2.0
+    python: '>=3.11'
+  url: https://conda.anaconda.org/conda-forge/noarch/polars-2.2.0-pyh3138b34_1.conda
+  hash:
+    md5: ee76843a2a80ad6af1028a3872103226
+    sha256: 9c2c34cb9c0142c1cbe1b4fc20da80720e972cdc1671e4b69e073359dbb38e84
+  category: main
+  optional: false
+- name: polars
+  version: 2.2.0
+  manager: conda
+  platform: osx-arm64
+  dependencies:
+    polars-runtime-32: 2.2.0
+    python: '>=3.11'
+  url: https://conda.anaconda.org/conda-forge/noarch/polars-2.2.0-pyh3138b34_1.conda
+  hash:
+    md5: ee76843a2a80ad6af1028a3872103226
+    sha256: 9c2c34cb9c0142c1cbe1b4fc20da80720e972cdc1671e4b69e073359dbb38e84
+  category: main
+  optional: false
+- name: polars-runtime-32
+  version: 2.2.0
+  manager: conda
+  platform: linux-64
+  dependencies:
+    __glibc: '>=2.17,<3.0.a0'
+    _python_abi3_support: 1.*
+    cpython: '>=3.11'
+    libgcc: '>=15'
+    libstdcxx: '>=15'
+    python: ''
+  url: https://conda.anaconda.org/conda-forge/linux-64/polars-runtime-32-2.2.0-py311hb519a9e_1.conda
+  hash:
+    md5: 9058a3623d9760e36c646e00c6c6bad9
+    sha256: 2b47b8a6505d00c628cd3f05669aa88fbfe357322a965744d3878c44d7a5d241
+  category: main
+  optional: false
+- name: polars-runtime-32
+  version: 2.2.0
+  manager: conda
+  platform: osx-arm64
+  dependencies:
+    __osx: '>=11.0'
+    _python_abi3_support: 1.*
+    cpython: '>=3.11'
+    libcxx: '>=22'
+    python: ''
+  url: https://conda.anaconda.org/conda-forge/osx-arm64/polars-runtime-32-2.2.0-py311hd264aba_1.conda
+  hash:
+    md5: 2fefec26dd81280f97c7aa76367a9d55
+    sha256: 610330176aeb34b481b50a05281e52ccd02e78415725394c5e22d288a926bd9c
   category: main
   optional: false

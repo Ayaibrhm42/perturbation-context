@@ -25,6 +25,7 @@ dependencies:
   - scikit-learn
   - matplotlib
   - openpyxl         # reads .xlsx supplementary tables
+  - polars           # streams the X-Atlas/Orion parquet files
 
   # Deep learning
   - pytorch          # conda-forge build; uses the Apple GPU (MPS) on M-series Macs
