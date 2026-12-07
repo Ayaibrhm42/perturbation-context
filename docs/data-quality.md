@@ -168,25 +168,26 @@ Jurkat across experiments, each at least 0.8), 3.6 (between lines, 0.4 to
 `python scripts/audit_hct116.py`, after the 109 files had been streamed by
 `scripts/pseudobulk_orion.py`. Tables are in `results/context_audit/hct116_*.csv`.
 
-**What was compared against.** The paper's full text could not be read:
-bioRxiv refuses automated access, and Europe PMC has only the abstract. So
-checks 1.3 and 1.9 use the dataset card on Hugging Face, which states the
-two numbers these checks name (a median of at least 140 cells per
-perturbation, and a 75.4% median knockdown in HCT116). The card gives eight
-million cells for HCT116 and HEK293T together, not HCT116 alone, so the total
-is reported but cannot be checked.
+**What was compared against.** At first the paper's full text could not be
+read (bioRxiv refuses automated access; Europe PMC has only the abstract), so
+the first run compared checks 1.3 and 1.9 with the dataset card on Hugging
+Face. Aya then supplied the paper (Huang et al. 2025, bioRxiv
+10.1101/2025.06.11.659105), and both checks were rerun against its Table 1,
+with the thresholds unchanged. The table below is that rerun. The paper
+counts cells per guide pair, not per target gene, so 1.3 now counts the same
+way; the per-gene count (median 150) is kept for reference.
 
 | check | result | action |
 |---|---|---|
 | 1.1 integrity | 109 of 109 files match their SHA-256 | pass |
 | 1.2 raw counts | 0 non-integer or negative values; 0 gene tokens out of range | pass |
-| 1.3 cell numbers | 3,409,169 cells; 18,293 perturbations, median 150 cells each (card: at least 140) | pass; total not checkable |
+| 1.3 cell numbers | 3,409,169 cells in 109 batches, exactly the paper's cells with the expected guide pair and its 109 GEM groups; median 141 cells per guide pair (paper: 141) | pass |
 | 1.4 gene ids | 38,606 genes, no duplicated Ensembl id, 99.94% in GENCODE v44 | pass |
 | 1.5 guide filter | every cell in the release already passes it (0 fail) | applied |
 | 1.6 batches | median 17,292 UMI per cell. Batch 96 has about twice the UMI of the others (median 34,725); batches 18 and 66 have high mitochondrial % (5.5, 6.2) | note; rerun without these three as a check |
 | 1.7 controls | 1,024 non-targeting guide-pair profiles, 925 of them with at least 50 cells | pass |
 | 1.8 targets | 2,331 of the 2,392 four-line targets have an HCT116 profile; 2,004 are in all five lines | note |
-| 1.9 knockdown | median remaining fraction 32.5% (card: 24.6%); 461 of 2,455 profiles keep at least 50% of their target and are dropped | pass (within 10 points) |
+| 1.9 knockdown | median remaining fraction 32.5% (paper: 24.6%, i.e. 75.4% knockdown); 461 of 2,455 profiles keep at least 50% of their target and are dropped | pass (within 10 points) |
 | 1.10 batch controls | each batch's control profile against the pooled one: Spearman median 0.985, lowest 0.918; batches 7, 8, 54 and 89 lie beyond 5 MAD | note |
 | 1.11 agreement | HCT116's median correlation with the other lines is 0.113; the lowest existing pair (K562–RPE1) is 0.104 | pass, narrowly |
 | 1.12 chemistry | fixed and cryopreserved cells (FiCS); the other four lines are fresh | note |
@@ -201,8 +202,52 @@ the other lines'. With the same rule applied to every screen, the median
 target level left is 10% to 17% in the four existing lines and 32.5% in
 HCT116, and 19% of its knockdowns fail the rule, against 8% to 13%. (This
 comparison was not one of the declared checks; it was run to explain 1.9.)
+The gap to the paper's 24.6% is a difference of measure, not of data: the
+paper takes the median over single cells, where a cell with no reads of the
+target counts as a full knockdown, while this project divides a profile's
+mean by the control mean. Restricting to the paper's "expressed genes"
+(those making up 99% of control counts: 11,199 here, 11,181 in the paper)
+leaves the median at 32.7%, so the gene set is not the cause.
 A weaker knockdown gives a smaller response, so HCT116 will look less
 predictable partly for a technical reason. Its agreement with the other
 lines (1.11) is as low as the lowest existing pair, and only just passes. Both
 are reported next to every HCT116 result, together with the fixed-cell
 chemistry (1.12).
+
+### Section 3 rerun on the recomputed compartments (7 December 2026)
+
+`python scripts/compute_compartments.py`, then
+`python scripts/check_compartments.py`. Tables are in
+`results/context_audit/compartments_recomputed*.csv`.
+
+**Deviation from Amendment 1.** The amendment said each `.hic` header's
+chromosome lengths would be checked against GENCODE v44's. The GENCODE GTF
+does not record chromosome lengths, so they were checked against the GRCh38
+lengths in ENCODE's ENCFF347IRJ, a file already verified by MD5. All seven
+headers report hg38 and match on chr1–22 and chrX.
+
+| check | result | action |
+|---|---|---|
+| 3.4 orientation | every file used SCALE normalisation. The component kept was PC1 on 136 of 161 chromosomes, PC2 on 20, PC3 on 5. chr19 was dropped in RPE1, HepG2 and HCT116 (|Spearman| 0.28 to 0.29, just under 0.3); nothing else | as designed |
+| 3.5 same line | Jurkat, two experiments: **0.945**. K562, one experiment through two pipeline versions: **0.606** | Jurkat pass; K562 below 0.8: note |
+| 3.6 between lines | all ten pairs between 0.43 (K562–RPE1) and 0.77 (HepG2–Jurkat) | **pass; the stop is lifted** |
+| 3.7 coverage | 93.8% to 99.7% of 6,640 expressed genes. The three lines without chr19 are lowest, as it is gene-dense | pass |
+
+**The K562 disagreement (3.5).** The declared tie-break is the file from more
+replicates, but both K562 files are built from the same four biological and
+eleven technical replicates, so it does not decide. Both were processed here
+by the same method, so the difference is in ENCODE's matrices, not in the
+eigenvector step. Chromosome by chromosome (a diagnosis, not a declared
+check), they agree at 0.73 to 0.95 on 16 of 23 chromosomes. The low ones are
+chr9 (0.23), chr13 (0.27), chr19 (0.34), chr21 (0.34), chr3 and chr17 (0.42)
+and chr14 (0.50). On chr9, chr13, chr14, chr15, chr21 and chr22 the older
+file has fewer usable bins. K562 carries the 9;22 translocation with an
+amplified BCR-ABL region, and chr13, 14, 15, 21 and 22 are acrocentric, so
+these are the places where read filtering differs most between pipeline
+versions. Jurkat, whose karyotype is far simpler, agrees at 0.945 across two
+independent experiments.
+
+ENCFF616PUW (pipeline 1.15.0, more usable bins) stays K562's matrix, as
+listed in Amendment 1. Decided now, before any model is run: every result
+that uses chromatin is repeated with K562's values taken from ENCFF080DPJ
+instead. A conclusion that changes between the two is reported as fragile.

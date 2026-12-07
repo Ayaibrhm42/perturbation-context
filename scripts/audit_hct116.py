@@ -5,12 +5,14 @@ Reads what scripts/pseudobulk_orion.py kept (sums.npz, cells.parquet,
 checks.json, gene_metadata.parquet). Choices fixed here, before the checks
 were run:
 
-  * the paper's full text could not be read (bioRxiv refuses automated
-    access; Europe PMC has the abstract only), so check 1.3 and 1.9 compare
-    with the dataset card on Hugging Face: a median of at least 140 cells per
-    perturbation and a 75.4% median on-target knockdown in HCT116. The card
-    gives no HCT116-only cell total, so the total is reported, not checked;
-  * cells per perturbation (1.3) counts every cell per `gene_target`;
+  * checks 1.3 and 1.9 compare with Table 1 of the paper (Huang et al.
+    2025, bioRxiv 10.1101/2025.06.11.659105): 3,409,169 cells with the
+    expected guide pair, 109 GEM groups, a median of 141 such cells per
+    perturbation, and a 75.4% median on-target knockdown. The first run
+    compared with the dataset card instead, as the paper could not then be
+    read; see docs/data-quality.md;
+  * cells per perturbation (1.3) is counted per guide pair (`guide_target`),
+    as the paper counts it, and, for reference, per target gene;
   * batch outliers (1.6, 1.10): a batch is listed if its value is more than
     5 median absolute deviations from the median over batches;
   * controls (1.7) are one profile per non-targeting guide pair, as for HepG2
@@ -50,8 +52,10 @@ from pertctx.qc import clean, remaining_fraction  # noqa: E402
 
 OUT = Path("results/context_audit")
 CUT = np.log1p(0.5)
-CARD_MEDIAN_CELLS = 140
-CARD_KNOCKDOWN = 0.754
+PAPER_CELLS = 3_409_169
+PAPER_BATCHES = 109
+PAPER_MEDIAN_CELLS = 141
+PAPER_KNOCKDOWN = 0.754
 MAD_LIMIT = 5
 
 
@@ -88,12 +92,22 @@ def main():
     res["1.2 gene tokens out of range"] = sum(v["token_out_of_range"] for v in chk.values())
 
     cells = pl.read_parquet(d / "cells.parquet")
-    res["1.3 total cells (card gives no HCT116-only total)"] = cells.height
-    per = cells.filter(pl.col("gene_target") != "Non-Targeting").group_by("gene_target").len()
-    med = float(per["len"].median())
-    res["1.3 perturbations"] = per.height
-    res["1.3 median cells per perturbation"] = med
-    res["1.3 pass (within 5% of >= 140)"] = med >= CARD_MEDIAN_CELLS * 0.95
+    res["1.3 total cells (paper 3,409,169)"] = cells.height
+    res["1.3 batches (paper 109)"] = cells["sample"].n_unique()
+    pert_cells = cells.filter(pl.col("gene_target") != "Non-Targeting")
+    per_pair = float(pert_cells.group_by("guide_target").len()["len"].median())
+    per_gene = float(pert_cells.group_by("gene_target").len()["len"].median())
+    res["1.3 guide pairs / target genes"] = (
+        pert_cells["guide_target"].n_unique(),
+        pert_cells["gene_target"].n_unique(),
+    )
+    res["1.3 median cells per guide pair (paper 141)"] = per_pair
+    res["1.3 median cells per target gene (reference)"] = per_gene
+    res["1.3 pass (each within 5%)"] = (
+        abs(cells.height / PAPER_CELLS - 1) <= 0.05
+        and abs(per_pair / PAPER_MEDIAN_CELLS - 1) <= 0.05
+        and cells["sample"].n_unique() == PAPER_BATCHES
+    )
 
     # 1.4 gene ids.
     genes = pl.read_parquet(d / "gene_metadata.parquet").sort("gene_token_id")
@@ -171,8 +185,17 @@ def main():
     res["1.9 profiles with a measurable target"] = int(ok.sum())
     res["1.9 failed knockdowns (>= 50% remaining), dropped"] = int((rem[ok] >= 0.5).sum())
     res["1.9 median remaining fraction"] = float(np.median(rem[ok]))
-    res["1.9 card's median remaining"] = round(1 - CARD_KNOCKDOWN, 3)
-    res["1.9 pass (within 10 points)"] = abs(np.median(rem[ok]) - (1 - CARD_KNOCKDOWN)) <= 0.10
+    res["1.9 paper's median remaining (per cell)"] = round(1 - PAPER_KNOCKDOWN, 3)
+    res["1.9 pass (within 10 points)"] = abs(np.median(rem[ok]) - (1 - PAPER_KNOCKDOWN)) <= 0.10
+    # The paper's knockdown is over targets among its "expressed genes" (those
+    # making up 99% of control cp10k). The same restriction, for reference:
+    ctrl_mean = np.expm1(hct.log_expr[hct.is_control]).mean(axis=0)
+    order = np.argsort(ctrl_mean)[::-1]
+    cum = np.cumsum(ctrl_mean[order]) / ctrl_mean.sum()
+    paper_expr = set(hct.genes[order[: np.searchsorted(cum, 0.99) + 1]])
+    in_expr = np.array([bool(t) and t in paper_expr for t in hct.targets])
+    res["1.9 genes making up 99% of control counts (paper 11,181)"] = len(paper_expr)
+    res["1.9 median remaining, targets among them"] = float(np.median(rem[ok & in_expr]))
 
     # 1.10 per-batch control profile vs pooled control.
     ctrl = np.log1p(sums[is_batch][:, keep_cols] / counts[is_batch][:, None])
