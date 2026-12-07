@@ -8,6 +8,7 @@ failures.
 Reproduce with:
 
 ```bash
+python scripts/make_depth_factors.py    # one depth scale (rule 8), needed first
 python scripts/run_four_lines.py        # models, 12 directions x 4 versions x 5 seeds
 python scripts/run_programs.py          # Predictions 3 and 3b
 python scripts/score_predictions.py     # applies the written rules
@@ -16,6 +17,80 @@ python scripts/score_predictions.py     # applies the written rules
 Results go to `results/four_lines/` (`scores.csv`, `programs.csv`,
 `verdicts.txt`). The interaction measurement is
 `python scripts/measure_interaction.py --clean <a> <b>` for each pair.
+
+## Rerun on one depth scale (7 December 2026)
+
+Rule 8 of `docs/qc-rules.md` puts every line on one depth scale before any
+delta is taken: each line's profiles are multiplied by a factor so that its
+control total, over the 6,638 genes all five lines measure, equals K562's
+(`scripts/make_depth_factors.py`; factors RPE1 1.194, HepG2 0.824, Jurkat
+1.172). Everything in this document was rerun on that scale. **The numbers in
+the sections below are the original ones (old scale).** This section gives
+the new numbers next to them. Setting `PERTCTX_RULER=raw` reproduces the old
+ones; the old outputs are kept in `results/_old_ruler/`. The figures in
+`docs/figures/` are drawn from the new numbers.
+
+**No conclusion changes.** All verdicts (Predictions 1, 1-gap, 1b, 2, 3, 3b,
+in all four versions, and every pre-registered follow-up) read the same. One
+primary rule now passes only at its minimum (below), so that result is
+fragile.
+
+| result | old scale | new scale |
+|---|---|---|
+| knob gain L into RPE1, main version (3 sources) | +2.49 to +3.74 | +2.49 to +3.77 |
+| knob gain L into HepG2, main version (3 sources) | +0.05 to +0.80 | +0.03 to +0.82 |
+| mean L into p53-working / 1b mean L into HepG2 | +1.37 / +0.38 | +1.37 / +0.38 |
+| Prediction 2, best source into Jurkat, K562, HepG2, RPE1 | K562, Jurkat, K562, K562 | same |
+| Prediction 3, S for RPE1 / HepG2 / K562 / Jurkat | +0.449 / +0.293 / +0.091 / +0.000 | +0.430 / +0.294 / +0.091 / +0.003 |
+| p53 target genes expressed, RPE1 / HepG2 / Jurkat | 66 / 98 / 50 | 76 / 91 / 55 |
+| one RPE1 clone's share of the five-clone knob gain | 66% | 66% |
+| RPE1 with HepG2's noise keeps, of the knob gain | 79% | 85% |
+| RPE1 DepMap match, clean / with HepG2's noise | −0.258 / −0.258 | −0.260 / −0.259 |
+| same-stock test, K562 CRISPRi gamma / difference from DepMap | −0.53 / −0.43 | −0.53 / −0.43 |
+| captured, mean of 12: copy source / M1b / M3 line / perfect knob | −14.5 / 43.4 / 46.6 / 87.9 | −19.5 / 43.2 / 46.5 / 87.7 |
+| growth knob vs M3 line (primary) | +1.2 points, 9 of 12 | +1.1 points, 9 of 12 |
+| growth + all-line | 48.9% | 48.8% |
+| other knobs, + both (primary) | +0.7 points, 10 of 12 | +0.68 points, **9 of 12** |
+| other knobs, + expression / + source size | +0.47, 11 of 12 / +0.3, 8 of 12 | +0.46, 11 of 12 / +0.28, 8 of 12 |
+
+Line-specific share of signal, well-powered perturbations (the table under
+"How much of the response is specific to the line"):
+
+| pair | old scale | new scale |
+|---|---|---|
+| K562-RPE1 | 31% | 31% |
+| RPE1-Jurkat | 25% | 24% |
+| HepG2-Jurkat | 21% | 22% |
+| RPE1-HepG2 | 17% | 19% |
+| K562-Jurkat | 17% | 17% |
+| K562-HepG2 | 16% | 17% |
+
+What moved, and why:
+
+- **"+ both" other knobs now passes at the edge.** The rule needs a gain of
+  at least 0.5 points in at least 9 of 12 directions; it gets +0.68 in
+  exactly 9. Under the old scale it was 10. Read it as "helps, just, and
+  fragile".
+- **HepG2 looks less noisy and RPE1 a little noisier.** HepG2 was the deepest
+  line and is scaled down, RPE1 up. In log space a smaller count is pulled
+  more towards the pseudocount, so its scatter shrinks. HepG2's noise per
+  value falls from about 0.015 to 0.013, RPE1's rises from 0.0086 to 0.0097.
+  So RPE1 with HepG2's noise keeps more of the knob gain (85% instead of 79%),
+  which makes "noise is not the explanation" stronger.
+- **Which genes count as expressed changed** (control mean above 0.5 UMI per
+  cell, now on one scale). That is why the p53 program has a different
+  number of genes per line and why RPE1's S drops a little (+0.449 to
+  +0.430). It is still far above the p53-absent lines.
+- **Copying the source response straight across got worse** (−14.5 to
+  −19.5% captured). Copying uses the source's deltas at their raw size, so it
+  is the comparison most sensitive to the scale. It was already the worst
+  model and stays the worst.
+
+Not rerun: the earlier two-line K562–RPE1 analyses (`transfer_*`,
+`reliability_*`, `bias_variance_*`, `leakage.txt`, and
+`docs/interaction-measurement.md`) are still on the old scale. The
+interaction numbers for K562–RPE1 above suggest they would move by about a
+point.
 
 ## Summary
 

@@ -46,8 +46,15 @@ def guide_of(obs_name):
 
 
 def load_pseudobulk(path, name=None):
+    """Read a Replogle-layout pseudobulk file, on the common depth scale.
+
+    The depth factor (pertctx.depth) multiplies the mean counts before the
+    log, so every line meets the pseudocount at the same depth.
+    """
+    from pertctx.depth import factor_for  # here, as depth imports config
+
     a = ad.read_h5ad(path)
-    x = np.asarray(a.X, dtype=np.float64)
+    x = np.asarray(a.X, dtype=np.float64) * factor_for(path)
     return Pseudobulk(
         name=name or str(path).split("/")[-1],
         log_expr=np.log1p(x),  # raw-scale counts, so log before differencing

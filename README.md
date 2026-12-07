@@ -76,6 +76,7 @@ Norman 2019 was audited but not modelled.
 
 | script | what it does |
 |---|---|
+| [`make_depth_factors.py`](scripts/make_depth_factors.py) | puts every line on K562's depth before any response is computed (run first) |
 | [`run_four_lines.py`](scripts/run_four_lines.py) | fits M1b and M3 in 12 directions, 4 versions, 5 seeds |
 | [`run_programs.py`](scripts/run_programs.py), [`score_predictions.py`](scripts/score_predictions.py) | pre-registered p53 tests, scored by the written rules |
 | [`measure_interaction.py`](scripts/measure_interaction.py) | shared vs line-specific share, with a measured noise floor |

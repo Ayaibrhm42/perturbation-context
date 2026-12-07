@@ -4,9 +4,9 @@ Exploratory; the reading rule is in docs/four-line-results.md, written before
 this was run. RPE1's profiles are made as noisy as HepG2's (per perturbation
 and gene, as in check_hepg2_noise.py) and Spearman(response size, RPE1
 Chronos - all-line Chronos) is recomputed. Side check: the same correlation
-within HepG2, split at 70 cells per perturbation. The same split in the other
-three lines, for comparison, was run inline and is in
-results/profile_noise.log and docs/four-line-results.md.
+within HepG2, split at 70 cells per perturbation, and the same split in the
+other three lines for comparison (first run inline; added here on
+7 December 2026 so it can be reproduced).
 
 Usage:
     python scripts/check_profile_noise.py
@@ -97,18 +97,25 @@ def main():
         verdict = "in between: partly"
     print(f"-> {verdict}")
 
-    print(f"\nSide check, HepG2 split at {MIN_CELLS} cells (not read against a rule):")
-    t_h, size_h = response_size(hep)
-    res_h = essentiality(t_h, ge, e2z, line_models(dm / "Model.csv", ge, "HepG2")) - essentiality(
-        t_h, ge, e2z
-    )
-    cells = np.array([hep_cells[t] for t in t_h])
-    for label, sel in (
-        (f">= {MIN_CELLS}", cells >= MIN_CELLS),
-        (f"< {MIN_CELLS}", cells < MIN_CELLS),
-    ):
-        s = sel & np.isfinite(res_h) & np.isfinite(size_h)
-        print(f"  HepG2 cells {label:5s} n={s.sum():5d}  {ci(size_h[s], res_h[s])}")
+    print(f"\nSide check, split at {MIN_CELLS} cells (not read against a rule):")
+    lines = {"HepG2": hep, "RPE1": rpe1}
+    for name in ("K562", "Jurkat"):
+        lines[name] = clean(load_pseudobulk(files[name], name))
+    for name in ("RPE1", "HepG2", "K562", "Jurkat"):
+        p = lines[name]
+        rows = one_row_per_target(p)
+        n_of = dict(zip(p.targets[rows], p.n_cells[rows], strict=True))
+        t, size = response_size(p)
+        res = essentiality(t, ge, e2z, line_models(dm / "Model.csv", ge, name)) - essentiality(
+            t, ge, e2z
+        )
+        cells = np.array([n_of[x] for x in t])
+        for label, sel in (
+            (f">= {MIN_CELLS}", cells >= MIN_CELLS),
+            (f"< {MIN_CELLS}", cells < MIN_CELLS),
+        ):
+            s = sel & np.isfinite(res) & np.isfinite(size)
+            print(f"  {name:6s} cells {label:5s} n={s.sum():5d}  {ci(size[s], res[s])}")
     return 0
 
 

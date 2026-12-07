@@ -48,6 +48,17 @@ memory. A one-page map of the project is in `docs/project-map.md`.
   which just passes the written rule. Neither passes alone. The right knob
   values exist (88%), but nothing tried predicts them.
 
+**Rerun on one depth scale (7 December 2026).** The lines were sequenced to
+different depths, and the pseudocount in log(1 + x) shrinks responses more
+in shallower data. Every number above was recomputed with all lines scaled to
+K562's depth (rule 8 of `docs/qc-rules.md`). No conclusion changes; numbers
+move by up to about a point (for example, line-specific share 16-31% becomes
+17-31%; M1b 43.4% becomes 43.2%, M3 46.6% becomes 46.5%). One result became
+fragile: the two non-essentiality knobs together now pass their rule in
+exactly 9 of 12 directions, the minimum, instead of 10 (+0.68 points). The
+numbers above and in the sections below are the original ones; old and new
+are side by side in `docs/four-line-results.md` ("Rerun on one depth scale").
+
 ## Data
 
 | source | what | used for |
@@ -328,6 +339,7 @@ reason why one external data source helps in one direction only.
 ## Reproduce
 
 ```bash
+python scripts/make_depth_factors.py     # one depth scale for all lines, first
 python scripts/run_four_lines.py         # 12 directions x 4 versions x 5 seeds
 python scripts/run_programs.py           # Predictions 3 and 3b
 python scripts/score_predictions.py      # applies the written rules
