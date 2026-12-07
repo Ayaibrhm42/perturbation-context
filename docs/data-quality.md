@@ -162,3 +162,47 @@ and chromosome lengths equal to GENCODE v44's.
 3.4 (chromosomes dropped, listed), 3.5 (K562 across pipeline versions,
 Jurkat across experiments, each at least 0.8), 3.6 (between lines, 0.4 to
 0.95) and 3.7 (coverage).
+
+### Section 1 (HCT116), run 7 December 2026
+
+`python scripts/audit_hct116.py`, after the 109 files had been streamed by
+`scripts/pseudobulk_orion.py`. Tables are in `results/context_audit/hct116_*.csv`.
+
+**What was compared against.** The paper's full text could not be read:
+bioRxiv refuses automated access, and Europe PMC has only the abstract. So
+checks 1.3 and 1.9 use the dataset card on Hugging Face, which states the
+two numbers these checks name (a median of at least 140 cells per
+perturbation, and a 75.4% median knockdown in HCT116). The card gives eight
+million cells for HCT116 and HEK293T together, not HCT116 alone, so the total
+is reported but cannot be checked.
+
+| check | result | action |
+|---|---|---|
+| 1.1 integrity | 109 of 109 files match their SHA-256 | pass |
+| 1.2 raw counts | 0 non-integer or negative values; 0 gene tokens out of range | pass |
+| 1.3 cell numbers | 3,409,169 cells; 18,293 perturbations, median 150 cells each (card: at least 140) | pass; total not checkable |
+| 1.4 gene ids | 38,606 genes, no duplicated Ensembl id, 99.94% in GENCODE v44 | pass |
+| 1.5 guide filter | every cell in the release already passes it (0 fail) | applied |
+| 1.6 batches | median 17,292 UMI per cell. Batch 96 has about twice the UMI of the others (median 34,725); batches 18 and 66 have high mitochondrial % (5.5, 6.2) | note; rerun without these three as a check |
+| 1.7 controls | 1,024 non-targeting guide-pair profiles, 925 of them with at least 50 cells | pass |
+| 1.8 targets | 2,331 of the 2,392 four-line targets have an HCT116 profile; 2,004 are in all five lines | note |
+| 1.9 knockdown | median remaining fraction 32.5% (card: 24.6%); 461 of 2,455 profiles keep at least 50% of their target and are dropped | pass (within 10 points) |
+| 1.10 batch controls | each batch's control profile against the pooled one: Spearman median 0.985, lowest 0.918; batches 7, 8, 54 and 89 lie beyond 5 MAD | note |
+| 1.11 agreement | HCT116's median correlation with the other lines is 0.113; the lowest existing pair (K562–RPE1) is 0.104 | pass, narrowly |
+| 1.12 chemistry | fixed and cryopreserved cells (FiCS); the other four lines are fresh | note |
+
+The pseudobulk is written in Replogle's layout to
+`<data_dir>/interim/orion2025_hct116/hct116_raw_bulk.h5ad`, with one profile
+per guide pair (perturbations) and one per non-targeting guide pair
+(controls), so every script reads HCT116 the same way as the other lines.
+
+**What this means for later results.** HCT116's knockdowns are weaker than
+the other lines'. With the same rule applied to every screen, the median
+target level left is 10% to 17% in the four existing lines and 32.5% in
+HCT116, and 19% of its knockdowns fail the rule, against 8% to 13%. (This
+comparison was not one of the declared checks; it was run to explain 1.9.)
+A weaker knockdown gives a smaller response, so HCT116 will look less
+predictable partly for a technical reason. Its agreement with the other
+lines (1.11) is as low as the lowest existing pair, and only just passes. Both
+are reported next to every HCT116 result, together with the fixed-cell
+chemistry (1.12).
