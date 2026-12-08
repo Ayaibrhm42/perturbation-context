@@ -157,3 +157,63 @@ conclusion that changes is stated.
 Any rule that cannot be applied as written (a column missing, a step that
 gives no profiles) **stops** the run. The rule is then amended in this file,
 in a dated section below, before the run continues.
+
+## Amendment 1 (8 December 2026): nothing is deleted
+
+Written before any rule above was applied to the HCT116 cells. Reason: what
+a filter removes is often called noise without being looked at, and some of
+it later turns out to be biology (much of the non-coding genome was long
+treated that way). So every rule above now **marks** cells, genes and
+perturbations instead of deleting them, and what is set aside is analysed
+in its own right. The primary results are unchanged in definition: they
+still use the cells, genes and perturbations that pass.
+
+**Cells.** Every one of the 3,409,169 cells is kept in a per-cell table, with
+one column per rule (3, 4, the UMI ceiling of rule 5, S1, S2, S4) saying
+whether it passes. Two pseudobulks are built per guide pair: the cells that
+pass the primary rules ("kept") and the cells that do not ("set aside").
+Their sum is the unfiltered profile. For the set-aside cells:
+
+- per perturbation, the share set aside by each rule is reported (as
+  already required above), and perturbations more than 5 median absolute
+  deviations above the median share are listed by name;
+- for each perturbation with at least 25 set-aside cells, its set-aside
+  response (against set-aside non-targeting cells of the same rule) is
+  correlated with its kept response, over expressed genes with the target
+  masked. The same is done for non-targeting guide pairs, which gives the
+  correlation expected from noise. If the perturbations' median clearly
+  exceeds that null, the set-aside cells carry the perturbation's biology
+  (for example, a knockdown that stresses cells), and this is reported
+  together with which perturbations drive it.
+
+**Genes.** All 38,606 genes of the release are kept in every HCT116 file,
+labelled with their GENCODE v44 type. The expression cut (control mean above
+0.5 UMI per cell) selects a labelled subset; it deletes nothing. Analyses
+across lines still use the genes all lines share (rule 1). HCT116 responses
+are also reported on all genes, with non-coding genes (lncRNA and other
+non-coding types) reported separately.
+
+**Perturbations.** All 18,293 targeted genes (20,845 guide pairs, minus
+non-targeting) are summed, not only the targets the other four lines share.
+(The first HCT116 pseudobulk summed only those.) Perturbations that fail
+rule 10 (25 cells, less than 50% of the target left) are kept and marked,
+and the weak-knockdown set is described: whether its targets are expressed
+at all, and whether it responds.
+
+**Clarification of rule 5.** "Median absolute deviation" is the raw MAD, not
+scaled by 1.4826, as in the project's other MAD rules
+(`scripts/audit_hct116.py`). "Counts per 10,000 UMI" for a set of cells is
+the mean of each cell's own value.
+
+**What cannot be kept, because it was removed before the data reached
+here:**
+
+- cells without exactly the two expected guides: Orion released only cells
+  that pass its guide filter (all 3,409,169 have `pass_guide_filter` = 1
+  and two guides). Recovering them would need the raw reads;
+- most genes of the other four lines: the published files hold 8,563
+  (K562), 8,749 (RPE1), 9,624 (HepG2) and 8,882 (Jurkat) genes, of which
+  214 to 339 are lncRNAs, against 18,551 lncRNAs in HCT116's release. The
+  source labs kept only genes above an expression cut. Recovering them
+  would need their full count matrices, a separate download that is not
+  made without asking.
