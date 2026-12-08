@@ -251,3 +251,48 @@ ENCFF616PUW (pipeline 1.15.0, more usable bins) stays K562's matrix, as
 listed in Amendment 1. Decided now, before any model is run: every result
 that uses chromatin is repeated with K562's values taken from ENCFF080DPJ
 instead. A conclusion that changes between the two is reported as fragile.
+
+### HCT116 cells marked by the cleaning rules (8 December 2026)
+
+Rules 3–5 of `docs/qc-rules.md`, under its Amendment 1 (mark, never
+delete). `python scripts/qc_hct116_cells.py` writes one row per cell with a
+pass/fail column per rule; `python scripts/report_hct116_qc.py` counts them
+(`results/context_audit/hct116_qc.log` and `hct116_qc_*.csv`).
+
+**Doublet test (rule 5): doublets matter, so the UMI ceiling is primary.**
+On 135 guide pairs with at least 25 cells in each stratum, the target's
+remaining fraction is 0.49 (median) in high-UMI cells against 0.30 in the
+others: a median difference of +0.085 (rule: above 0.05), Wilcoxon
+p = 0.002 (rule: below 0.01). High-UMI cells keep more of the target, as
+expected if some are a perturbed cell paired with an unperturbed one whose
+guides were missed. Only 135 pairs could be tested, because high-UMI cells
+are few.
+
+| rule | cells marked | share |
+|---|---|---|
+| 3, UMI floor (adjusted, 3,000) | 981 | 0.03% |
+| 4, mitochondrial 16% | 7,220 | 0.21% |
+| 5, UMI ceiling (3 MADs above batch median) | 110,013 | 3.2% |
+| **primary (3, 4 and 5)** | **117,900** | **3.5%** |
+| S1, OSCA | 166,758 | 4.9% |
+| S2, sc-best-practices | 137,620 | 4.0% |
+| S4, seven flagged batches | 160,825 | 4.7% |
+
+The release had little low-quality material: the floor and the
+mitochondrial ceiling mark a quarter of a percent between them. Nearly all
+of what the primary rules set aside is the ceiling. Per batch, 1.9% to 5.9%
+is set aside; per guide pair, a median of 3.3% (non-targeting pairs 3.2%).
+
+**What is set aside is not random.** 281 guide pairs lose more than 5 MADs
+above the median share. The ceiling drives it (a median 9.2% of their cells
+are above it, against 3.1% for all pairs). Read without a rule written in
+advance: 27.8% of these pairs target a gene essential in HCT116 (DepMap
+Chronos below −0.5), against 8.6% of all pairs. The top of the list is
+ribosomal, replication and cell-cycle genes (RPL27A, RPL23A, CCT7, CNOT1,
+RFC2, CDC6, CCNA2). Over all pairs there is no trend (Spearman −0.01), so
+this is a minority of knockdowns. Two readings are open: their cells may
+truly be larger (for example, arrested before division), or doublets may be
+more visible against sick cells. Which it is will be tested as Amendment 1
+requires, by comparing the set-aside cells' response with the kept cells'.
+Until then these cells are kept, marked, and 57 guide pairs that drop below
+25 cells because of the ceiling are listed in `hct116_qc_perturbations.csv`.

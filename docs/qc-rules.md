@@ -203,7 +203,8 @@ at all, and whether it responds.
 **Clarification of rule 5.** "Median absolute deviation" is the raw MAD, not
 scaled by 1.4826, as in the project's other MAD rules
 (`scripts/audit_hct116.py`). "Counts per 10,000 UMI" for a set of cells is
-the mean of each cell's own value.
+the mean of each cell's own value. The doublet test uses the cells that pass
+rules 3 and 4, since it decides whether the ceiling is added to them.
 
 **What cannot be kept, because it was removed before the data reached
 here:**

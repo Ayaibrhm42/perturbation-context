@@ -28,6 +28,7 @@ LINE_PATTERNS = {
     "RPE1": r"^RPE1SS\d+$",
     "HEPG2": r"^HEPG2$",
     "JURKAT": r"^JURKAT$",
+    "HCT116": r"^HCT116$",
 }
 
 
